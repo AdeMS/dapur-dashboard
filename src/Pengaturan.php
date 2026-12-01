@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AdeMS\Dapur\Dashboard;
 
+use AdeMS\Dapur\User\DaftarUser;
 use AdeMS\Dapur\User\Pintu;
 
 /** Isi $config['dashboard'] yang sudah diperiksa. */
@@ -12,13 +13,50 @@ final class Pengaturan
     public readonly string $alamatDasar;
     public readonly bool $utama;
     public readonly string $layout;
+
+    /** Template kerangka halaman dashboard ('kerangka'); modul seperti Uang AdeMS boleh memberi kerangka sendiri. */
+    public readonly string $kerangka;
     public readonly int $batasDiam;
 
     /** Kelompok menu samping untuk item tanpa kunci 'kelompok'. */
     public const KELOMPOK_BAWAAN = 'Dashboard';
 
-    /** @var list<array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string}> */
+    /** Urutan item menu tanpa kunci 'urutan'. Angka lebih kecil tampil lebih dulu. */
+    public const URUTAN_BAWAAN = 100;
+
+    /** Alamat halaman Ringkasan bila beranda dashboard dipakai halaman modul. */
+    public const ALAMAT_RINGKASAN = '/ringkasan';
+
+    /** Alamat penyimpan susunan beranda (POST, JSON). */
+    public const ALAMAT_ATUR_BERANDA = '/beranda/atur';
+
+    /** Nama rute halaman Ringkasan dashboard. */
+    public const RUTE_RINGKASAN = 'dashboard.ringkasan';
+
+    private const METODE = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+
+    /** @var list<array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, urutan: int}> */
     public readonly array $menu;
+
+    /**
+     * Halaman dari modul lain ('dashboard' => ['halaman' => [...]]), sudah diperiksa.
+     *
+     * @var list<array{rute: string, jalur: string, handler: string, metode: list<string>, peran: ?string}>
+     */
+    public readonly array $halaman;
+
+    /**
+     * Kartu beranda dari semua modul ('dashboard' => ['kartu' => [...]]), sudah diperiksa dan diurutkan.
+     *
+     * @var list<array{nama: string, judul: string, kelas: string, lebar: string, urutan: int, peran: ?string, bawaan: bool, ikon: string}>
+     */
+    public readonly array $kartu;
+
+    /** Lebar kartu beranda: penuh = satu baris, setengah = dua kolom di layar lebar (satu kolom di HP). */
+    public const LEBAR_KARTU = ['penuh', 'setengah'];
+
+    /** Nama rute halaman modul yang menjadi beranda dashboard (jalur ''), atau null bila beranda tetap Ringkasan. */
+    public readonly ?string $beranda;
 
     /** @param array<string, mixed> $config */
     public function __construct(array $config)
@@ -27,25 +65,65 @@ final class Pengaturan
         $this->utama       = ($config['utama'] ?? false) === true;
         $this->layout      = is_string($config['layout'] ?? null) ? $config['layout'] : 'layout::default';
         $this->batasDiam   = max(60, (int) ($config['batas_diam'] ?? 3600));
+        $this->kerangka    = is_string($config['kerangka'] ?? null) && $config['kerangka'] !== '' ? $config['kerangka'] : Tampilan::KERANGKA;
 
         $menu = [];
         foreach (is_array($config['menu'] ?? null) ? $config['menu'] : [] as $item) {
-            if (is_array($item) && is_string($item['label'] ?? null) && is_string($item['rute'] ?? null)) {
-                $menu[] = [
-                    'label' => $item['label'],
-                    'rute'  => $item['rute'],
-                    'ikon'  => is_string($item['ikon'] ?? null) ? $item['ikon'] : 'circle',
-                    'peran' => is_string($item['peran'] ?? null) ? $item['peran'] : null,
-                    'kelompok' => is_string($item['kelompok'] ?? null) && trim($item['kelompok']) !== ''
-                        ? trim($item['kelompok'])
-                        : self::KELOMPOK_BAWAAN,
-                ];
+            if (is_array($item) && ($m = self::itemMenu($item, $item['rute'] ?? null)) !== null) {
+                $menu[] = $m;
             }
         }
-        $this->menu = $menu;
+
+        $halaman = [];
+        $beranda = null;
+        $dipakai = [];
+        foreach (is_array($config['halaman'] ?? null) ? $config['halaman'] : [] as $h) {
+            $h = is_array($h) ? self::halaman($h) : null;
+            if ($h === null || isset($dipakai[$h['rute']]) || ($h['jalur'] === '' && $beranda !== null)) {
+                // Halaman yang tidak sah atau bentrok tidak didaftarkan; dashboard tetap berjalan.
+                error_log('dapur-dashboard: halaman modul dilewati (tidak sah, nama rute ganda, atau beranda ganda): '
+                    . json_encode($h ?? '?', JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+                continue;
+            }
+
+            $dipakai[$h['rute']] = true;
+            if ($h['jalur'] === '') {
+                $beranda = $h['rute'];
+            }
+            $halaman[] = $h['halaman'];
+            if ($h['menu'] !== null) {
+                $menu[] = $h['menu'];
+            }
+        }
+
+        // Bila beranda dipakai halaman modul (mis. Uang AdeMS), Ringkasan dashboard tidak tampil di menu: berandanya sudah
+        // menjadi ringkasan website itu. Halamannya tetap ada di /ringkasan.
+        if ($beranda !== null) {
+            $menu = array_values(array_filter($menu, static fn (array $m): bool => $m['rute'] !== self::RUTE_RINGKASAN));
+        }
+
+        // Urutan menu: menurut 'urutan', lalu menurut urutan penulisan (usort PHP 8 stabil).
+        usort($menu, static fn (array $a, array $b): int => $a['urutan'] <=> $b['urutan']);
+
+        $kartu = [];
+        foreach (is_array($config['kartu'] ?? null) ? $config['kartu'] : [] as $k) {
+            $k = is_array($k) ? self::kartu($k) : null;
+            if ($k === null || isset($kartu[$k['nama']])) {
+                error_log('dapur-dashboard: kartu beranda dilewati (tidak sah atau nama ganda).');
+                continue;
+            }
+            $kartu[$k['nama']] = $k;
+        }
+        $kartu = array_values($kartu);
+        usort($kartu, static fn (array $a, array $b): int => $a['urutan'] <=> $b['urutan']);
+        $this->kartu = $kartu;
+
+        $this->menu    = $menu;
+        $this->halaman = $halaman;
+        $this->beranda = $beranda;
     }
 
-    /** Alamat lengkap untuk akhiran seperti '/masuk'; akhiran kosong berarti halaman ringkasan. */
+    /** Alamat lengkap untuk akhiran seperti '/masuk'; akhiran kosong berarti beranda dashboard. */
     public function rute(string $akhiran = ''): string
     {
         $alamat = $this->alamatDasar . $akhiran;
@@ -53,9 +131,122 @@ final class Pengaturan
         return $alamat === '' ? '/' : $alamat;
     }
 
+    /** Alamat halaman Ringkasan: beranda dashboard, atau /ringkasan bila beranda dipakai halaman modul. */
+    public function alamatRingkasan(): string
+    {
+        return $this->rute($this->beranda === null ? '' : self::ALAMAT_RINGKASAN);
+    }
+
     /** Pintu login dashboard untuk lingkup akses tertentu. */
     public function pintu(string $lingkup): Pintu
     {
         return new Pintu($lingkup, $this->rute(), $this->batasDiam, $this->layout);
+    }
+
+    /**
+     * Apakah user dengan peran ini boleh melihat menu atau halaman dengan syarat peran tersebut. Syarat null = semua
+     * user yang masuk; 'admin' = admin mana pun (admin super atau admin web); selain itu peran harus sama persis.
+     */
+    public static function boleh(?string $syarat, mixed $peran): bool
+    {
+        $peran = is_string($peran) ? $peran : null;
+
+        return $syarat === null
+            || $syarat === $peran
+            || ($syarat === 'admin' && DaftarUser::peranAdmin($peran));
+    }
+
+    /**
+     * @param array<mixed> $item
+     * @return array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, urutan: int}|null
+     */
+    private static function itemMenu(array $item, mixed $rute): ?array
+    {
+        if (! is_string($item['label'] ?? null) || ! is_string($rute)) {
+            return null;
+        }
+
+        return [
+            'label'    => $item['label'],
+            'rute'     => $rute,
+            'ikon'     => is_string($item['ikon'] ?? null) ? $item['ikon'] : 'circle',
+            'peran'    => is_string($item['peran'] ?? null) ? $item['peran'] : null,
+            'kelompok' => is_string($item['kelompok'] ?? null) && trim($item['kelompok']) !== ''
+                ? trim($item['kelompok'])
+                : self::KELOMPOK_BAWAAN,
+            'urutan'   => is_int($item['urutan'] ?? null) ? $item['urutan'] : self::URUTAN_BAWAAN,
+        ];
+    }
+
+    /**
+     * Satu kartu beranda: 'nama' (mis. 'uang.saldo', paling panjang 40), 'judul', 'kelas' (layanan KartuBeranda),
+     * 'lebar' (penuh/setengah), 'urutan' (bawaan 100), 'peran' (syarat seperti menu), 'bawaan' (tampil bila akun belum
+     * mengatur beranda; bawaan true), 'ikon' (Bootstrap Icons, untuk mode atur).
+     *
+     * @param array<mixed> $k
+     * @return array{nama: string, judul: string, kelas: string, lebar: string, urutan: int, peran: ?string, bawaan: bool, ikon: string}|null
+     */
+    private static function kartu(array $k): ?array
+    {
+        $nama = $k['nama'] ?? null;
+        if (
+            ! is_string($nama) || strlen($nama) > 40 || preg_match('/^[a-z0-9_]+(\.[a-z0-9_]+)+$/', $nama) !== 1
+            || ! is_string($k['judul'] ?? null) || ! is_string($k['kelas'] ?? null) || $k['kelas'] === ''
+        ) {
+            return null;
+        }
+
+        return [
+            'nama'   => $nama,
+            'judul'  => $k['judul'],
+            'kelas'  => $k['kelas'],
+            'lebar'  => in_array($k['lebar'] ?? null, self::LEBAR_KARTU, true) ? $k['lebar'] : 'setengah',
+            'urutan' => is_int($k['urutan'] ?? null) ? $k['urutan'] : self::URUTAN_BAWAAN,
+            'peran'  => is_string($k['peran'] ?? null) ? $k['peran'] : null,
+            'bawaan' => ($k['bawaan'] ?? true) !== false,
+            'ikon'   => is_string($k['ikon'] ?? null) ? $k['ikon'] : 'grid',
+        ];
+    }
+
+    /**
+     * Satu halaman modul. Nama rute bebas tetapi tidak boleh berawalan 'dashboard.' (milik dashboard); jalur relatif
+     * terhadap alamat dasar dashboard ('' = beranda, '/transaksi', boleh memakai parameter rute seperti
+     * '/transaksi/{kode:[0-9A-Za-z]{22}}'); handler = nama layanan di container.
+     *
+     * @param array<mixed> $h
+     * @return array{rute: string, jalur: string, halaman: array{rute: string, jalur: string, handler: string, metode: list<string>, peran: ?string}, menu: ?array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, urutan: int}}|null
+     */
+    private static function halaman(array $h): ?array
+    {
+        $rute    = $h['rute'] ?? null;
+        $jalur   = $h['jalur'] ?? null;
+        $handler = $h['handler'] ?? null;
+        if (
+            ! is_string($rute) || preg_match('/^[a-z0-9_]+(\.[a-z0-9_]+)+$/', $rute) !== 1 || str_starts_with($rute, 'dashboard.')
+            || ! is_string($jalur) || ($jalur !== '' && (! str_starts_with($jalur, '/') || str_ends_with($jalur, '/') || str_contains($jalur, '..')))
+            || ! is_string($handler) || $handler === ''
+        ) {
+            return null;
+        }
+
+        $metode = $h['metode'] ?? ['GET'];
+        $metode = array_values(array_unique(array_map('strtoupper', is_array($metode) ? array_filter($metode, 'is_string') : [])));
+        if ($metode === [] || array_diff($metode, self::METODE) !== []) {
+            return null;
+        }
+
+        $peran = is_string($h['peran'] ?? null) ? $h['peran'] : null;
+        $menu  = null;
+        if (is_array($h['menu'] ?? null)) {
+            // Peran menu mengikuti peran halaman, kecuali ditulis sendiri.
+            $menu = self::itemMenu($h['menu'] + ['peran' => $peran], $rute);
+        }
+
+        return [
+            'rute'    => $rute,
+            'jalur'   => $jalur,
+            'halaman' => ['rute' => $rute, 'jalur' => $jalur, 'handler' => $handler, 'metode' => $metode, 'peran' => $peran],
+            'menu'    => $menu,
+        ];
     }
 }
