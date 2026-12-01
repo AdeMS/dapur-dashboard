@@ -6,7 +6,8 @@ Dapur, atau sebagai dashboard milik satu website.
 
 ## Kebutuhan
 
-- Dapur AdeMS 2.9 atau lebih baru (layout dengan menu samping dan placeholder `menu-alat`, log error)
+- Dapur AdeMS 2.9 atau lebih baru (layout dengan menu samping dan placeholder `menu-alat`, log error); 2.13 atau
+  lebih baru untuk helper `rupiah()` dan `tanggal()` yang dipakai modul seperti Uang AdeMS
 - [adems/dapur-user](https://github.com/AdeMS/dapur-user) 2.7 (ikut terpasang otomatis, bersama
   [adems/dapur-email](https://github.com/AdeMS/dapur-email),
   [adems/dapur-database](https://github.com/AdeMS/dapur-database),
@@ -123,6 +124,106 @@ Template `dashboard::kerangka` mengisi placeholder `menu-samping`, `menu-alat` (
 cukup berisi isinya sendiri. Dengan layout sendiri yang tidak menampilkan `menu-samping`, menu dashboard tidak
 terlihat.
 
+### Menambahkan halaman dari modul lain
+
+Modul lain (misalnya [Uang AdeMS](https://github.com/AdeMS/adems-uang)) bisa menambahkan halaman ke dashboard
+tanpa mengubah paket ini. Halamannya otomatis wajib login, tampil di kerangka dashboard (menu samping, avatar,
+lonceng), dan muncul di menu samping. Daftarkan di ConfigProvider modul itu:
+
+```php
+'dashboard' => [
+    'halaman' => [
+        [
+            'rute'    => 'uang.ringkasan',          // nama rute, unik, tidak boleh berawalan "dashboard."
+            'jalur'   => '',                        // '' = beranda dashboard (Ringkasan pindah ke /ringkasan)
+            'handler' => RingkasanHandler::class,   // nama layanan di container
+            'menu'    => ['label' => 'Ringkasan', 'ikon' => 'wallet2', 'kelompok' => 'Uang', 'urutan' => 10],
+        ],
+        [
+            'rute'    => 'uang.transaksi',
+            'jalur'   => '/transaksi',              // relatif terhadap alamat dashboard
+            'handler' => TransaksiHandler::class,
+            'metode'  => ['GET', 'POST'],           // bawaan ['GET']
+            'menu'    => ['label' => 'Transaksi', 'ikon' => 'arrow-left-right', 'kelompok' => 'Uang', 'urutan' => 10],
+        ],
+        [
+            'rute'    => 'uang.transaksi.lihat',    // halaman tanpa 'menu' tidak tampil di menu samping
+            'jalur'   => '/transaksi/{kode:[0-9A-Za-z]{22}}',
+            'handler' => LihatTransaksiHandler::class,
+        ],
+        [
+            'rute'    => 'uang.atur',
+            'jalur'   => '/atur-uang',
+            'handler' => AturHandler::class,
+            'peran'   => 'admin',                   // selain admin mendapat 403; menu ikut tersembunyi
+            'menu'    => ['label' => 'Atur Uang', 'ikon' => 'sliders', 'kelompok' => 'Pengaturan'],
+        ],
+    ],
+],
+```
+
+- **`jalur`** relatif terhadap alamat dashboard. Bila dashboard website memakai `'alamat_dasar' => '/'`, halaman
+  modul berada langsung di akar website (`/transaksi`). Jalur boleh memakai parameter rute
+  ([FastRoute](https://docs.mezzio.dev/mezzio/v3/features/router/fast-route/)), misalnya `{kode:[0-9A-Za-z]{22}}`.
+- **`jalur` kosong** menjadikan halaman itu beranda dashboard; halaman Ringkasan bawaan pindah ke `/ringkasan`
+  dan tidak lagi tampil di menu (berandanya sudah menjadi ringkasan website itu; alamatnya tetap bisa dibuka). Hanya satu halaman yang boleh menjadi beranda.
+- **`peran`**: `'admin'` (admin super atau admin web), atau nama peran tertentu (`admin_super`, `admin_web`,
+  `anggota`). Tanpa kunci ini, semua user yang punya akses ke website boleh membuka halaman.
+- **`urutan`** menu: angka lebih kecil tampil lebih dulu (bawaan 100). Menu dikelompokkan menurut `kelompok`,
+  dengan urutan kelompok menurut kemunculan pertamanya.
+- Halaman yang tidak sah (nama rute ganda, jalur salah, metode tidak dikenal) dilewati dan dicatat di log PHP,
+  agar dashboard tetap berjalan.
+
+Handler halaman modul merender isinya lewat interface `AdeMS\Dapur\User\PenyajiHalaman` (diambil dari container;
+dashboard mengisinya dengan kerangka dashboard), jadi modul tidak perlu mengenal kelas dashboard:
+
+```php
+public function handle(ServerRequestInterface $request): ResponseInterface
+{
+    return $this->penyaji->halaman('uang::ringkasan', $request, ['saldo' => $saldo]);
+}
+```
+
+User yang sedang masuk ada di atribut request `AdeMS\Dapur\User\User::class`, perannya di
+`WajibMasukMiddleware::ATRIBUT_PERAN`, dan token CSRF untuk form di variabel template `tokenCsrf` dan `fieldCsrf`.
+
+### Kartu beranda
+
+Beranda dashboard (halaman Ringkasan, atau beranda halaman modul seperti Uang AdeMS) tersusun dari **kartu**. Setiap
+modul boleh menambahkan kartunya sendiri, dan setiap akun memilih kartu mana yang tampil serta urutannya lewat tombol
+**Atur beranda** (sakelar tampil/sembunyi, tombol ↑↓, Simpan, dan Bawaan). Pilihan disimpan per akun dan per website di
+tabel pengaturan user, jadi sama di semua perangkat. Kartu baru dari modul yang dipasang kemudian muncul di akhir.
+
+Mendaftarkan kartu di `ConfigProvider` modul:
+
+```php
+'dashboard' => [
+    'kartu' => [
+        [
+            'nama'   => 'uang.saldo',          // unik, huruf kecil bertitik (paling panjang 40)
+            'judul'  => 'Saldo',               // tampil di mode Atur beranda
+            'kelas'  => KartuSaldo::class,     // layanan di container, menerapkan KartuBeranda
+            'lebar'  => 'penuh',               // penuh, atau setengah (dua kolom di layar lebar)
+            'urutan' => 10,                    // bawaan 100; angka kecil tampil lebih dulu
+            'peran'  => null,                  // syarat peran seperti menu ('admin', 'admin_super', ...)
+            'bawaan' => true,                  // tampil bila akun belum mengatur berandanya
+            'ikon'   => 'wallet2',             // Bootstrap Icons
+        ],
+    ],
+],
+```
+
+Kelasnya menerapkan `AdeMS\Dapur\Dashboard\Beranda\KartuBeranda`: method `isi($request)` mengembalikan
+`['template' => 'modul::kartu/saldo', 'data' => [...]]`, atau `null` bila kartu tidak perlu tampil untuk user itu
+(misalnya tidak ada yang perlu diberitahukan). Template kartu merender kotaknya sendiri, biasanya
+`<div class="card h-100">`. Kartu yang gagal hanya menampilkan pesan kecil dan galatnya tercatat; beranda tetap tampil.
+
+Halaman modul yang menjadi beranda menampilkan kartu dengan layanan `Beranda`:
+`$container->get(Beranda::class)->render($request)` menghasilkan HTML kartu-kartu itu.
+
+Kartu bawaan dashboard: **Database perlu diperbarui** (admin super, hanya bila `php dapur pasang` perlu dijalankan).
+Pesan Error tidak dibuat kartu karena sudah ada di lonceng notifikasi navbar.
+
 ### Kelola user
 
 Menu **User** di dashboard, `/user` (dashboard utama) atau `/dashboard/user` (dashboard website), hanya tampil
@@ -142,8 +243,8 @@ Item menu bisa dibatasi untuk peran tertentu dengan kunci `'peran'`. Nilai `'adm
 ],
 ```
 
-Menu samping dibagi menjadi kelompok berjudul. Bawaannya **Dashboard** (Ringkasan) dan **Pengaturan** (Website di
-dashboard utama, lalu User). Kunci `'kelompok'` menentukan judul kelompok sebuah item; tanpa kunci itu item masuk
+Menu samping dibagi menjadi kelompok berjudul. Bawaannya **Dashboard** (Ringkasan), **Alat** (Berkas), dan
+**Pengaturan** (Website di dashboard utama, lalu User). Kunci `'kelompok'` menentukan judul kelompok sebuah item; tanpa kunci itu item masuk
 kelompok Dashboard. Item dengan kelompok yang sama selalu tampil bersama, urut menurut kemunculan pertama
 kelompoknya, dan judul kelompok yang tidak berisi item untuk user itu tidak ditampilkan:
 
@@ -234,6 +335,15 @@ return [
 
 Website bisa memakai database sendiri lewat `config/autoload/*.local.php` miliknya. Untuk dashboard yang sama
 sekali berbeda, buat modul sendiri di folder `module/` website tanpa paket ini.
+
+## Memperbarui dari 2.10
+
+Dashboard 2.11 menambahkan pendaftaran halaman dari modul lain (lihat
+[Menambahkan halaman dari modul lain](#menambahkan-halaman-dari-modul-lain)), kunci menu `'urutan'`,
+[kartu beranda](#kartu-beranda) yang bisa diatur tiap akun, dan pengaturan `'kerangka'` (modul boleh membungkus
+kerangka dashboard dengan susunan halamannya sendiri). Peringatan "Database perlu diperbarui" di Ringkasan kini berupa
+kartu. Tidak ada perubahan tabel. Ubah `composer.local.json` menjadi `"adems/dapur-dashboard": "^2.11"`, jalankan `composer update`
+dari folder inti, lalu hapus cache konfigurasi.
 
 ## Memperbarui dari 2.9
 
