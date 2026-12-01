@@ -119,9 +119,11 @@ final class PengaturanTest extends TestCase
         self::assertTrue($config['dashboard']['utama']);
         self::assertSame('/', $config['dashboard']['alamat_dasar']);
         self::assertSame(
-            ['dashboard.ringkasan', 'dashboard.website', 'dashboard.berkas', 'dashboard.user', 'dashboard.aset'],
+            ['dashboard.ringkasan', 'dashboard.berkas', 'dashboard.website', 'dashboard.user', 'dashboard.aset'],
             array_column($config['dashboard']['menu'], 'rute'),
         );
+        // Kelompok tampil berurutan: Dashboard, Alat (Berkas), lalu Pengaturan.
+        self::assertSame(['Alat', 'Pengaturan'], [$config['dashboard']['menu'][1]['kelompok'], $config['dashboard']['menu'][2]['kelompok']]);
     }
 
     #[RunInSeparateProcess]
@@ -154,5 +156,65 @@ final class PengaturanTest extends TestCase
             ['dashboard.ringkasan' => 'Dashboard', 'dashboard.user' => 'Pengaturan', 'laporan' => 'Dashboard'],
             array_column($atur->menu, 'kelompok', 'rute'),
         );
+    }
+
+    public function testHalamanModulDanUrutanMenu(): void
+    {
+        $atur = new Pengaturan([
+            'alamat_dasar' => '/',
+            'menu'         => [
+                ['label' => 'Ringkasan', 'rute' => 'dashboard.ringkasan'],
+                ['label' => 'User', 'rute' => 'dashboard.user', 'peran' => 'admin', 'kelompok' => 'Pengaturan'],
+            ],
+            'halaman'      => [
+                ['rute' => 'uang.ringkasan', 'jalur' => '', 'handler' => 'H1', 'menu' => ['label' => 'Ringkasan Uang', 'kelompok' => 'Uang', 'urutan' => 10]],
+                ['rute' => 'uang.transaksi', 'jalur' => '/transaksi', 'handler' => 'H2', 'metode' => ['get', 'POST'], 'menu' => ['label' => 'Transaksi', 'kelompok' => 'Uang', 'urutan' => 10]],
+                ['rute' => 'uang.transaksi.lihat', 'jalur' => '/transaksi/{kode:[0-9A-Za-z]{22}}', 'handler' => 'H3'],
+                ['rute' => 'uang.atur', 'jalur' => '/uang-atur', 'handler' => 'H4', 'peran' => 'admin', 'menu' => ['label' => 'Atur', 'kelompok' => 'Pengaturan']],
+                // Tidak sah: nama milik dashboard, nama ganda, beranda kedua, jalur salah, metode salah, tanpa handler.
+                ['rute' => 'dashboard.lain', 'jalur' => '/lain', 'handler' => 'X'],
+                ['rute' => 'uang.transaksi', 'jalur' => '/lagi', 'handler' => 'X'],
+                ['rute' => 'lain.beranda', 'jalur' => '', 'handler' => 'X'],
+                ['rute' => 'lain.a', 'jalur' => 'tanpa-miring', 'handler' => 'X'],
+                ['rute' => 'lain.b', 'jalur' => '/b/', 'handler' => 'X'],
+                ['rute' => 'lain.c', 'jalur' => '/c', 'handler' => 'X', 'metode' => ['TRACE']],
+                ['rute' => 'lain.d', 'jalur' => '/d'],
+                ['rute' => 'TanpaTitik', 'jalur' => '/e', 'handler' => 'X'],
+            ],
+        ]);
+
+        self::assertSame(['uang.ringkasan', 'uang.transaksi', 'uang.transaksi.lihat', 'uang.atur'], array_column($atur->halaman, 'rute'));
+        self::assertSame('uang.ringkasan', $atur->beranda);
+        self::assertSame(['GET', 'POST'], $atur->halaman[1]['metode']);
+        self::assertSame(['GET'], $atur->halaman[2]['metode']);
+        self::assertSame('/ringkasan', $atur->alamatRingkasan());
+        self::assertSame('/transaksi', $atur->rute($atur->halaman[1]['jalur']));
+
+        // Menu modul ber-urutan 10 tampil sebelum menu dashboard; selebihnya menurut urutan penulisan. Ringkasan dashboard
+        // tidak tampil karena beranda dipakai halaman modul.
+        self::assertSame(['uang.ringkasan', 'uang.transaksi', 'dashboard.user', 'uang.atur'], array_column($atur->menu, 'rute'));
+        // Peran menu mengikuti peran halaman.
+        self::assertSame('admin', $atur->menu[3]['peran']);
+    }
+
+    public function testTanpaHalamanModulBerandaTetapRingkasan(): void
+    {
+        $atur = new Pengaturan([]);
+
+        self::assertNull($atur->beranda);
+        self::assertSame([], $atur->halaman);
+        self::assertSame('/dashboard', $atur->alamatRingkasan());
+        self::assertSame(['dashboard.ringkasan'], array_column((new Pengaturan(['menu' => [['label' => 'Ringkasan', 'rute' => 'dashboard.ringkasan']]]))->menu, 'rute'));
+    }
+
+    public function testSyaratPeran(): void
+    {
+        self::assertTrue(Pengaturan::boleh(null, null));
+        self::assertTrue(Pengaturan::boleh('admin', DaftarUser::PERAN_ADMIN_WEB));
+        self::assertTrue(Pengaturan::boleh('admin', DaftarUser::PERAN_ADMIN_SUPER));
+        self::assertFalse(Pengaturan::boleh('admin', DaftarUser::PERAN_ANGGOTA));
+        self::assertTrue(Pengaturan::boleh(DaftarUser::PERAN_ANGGOTA, DaftarUser::PERAN_ANGGOTA));
+        self::assertFalse(Pengaturan::boleh(DaftarUser::PERAN_ADMIN_SUPER, DaftarUser::PERAN_ADMIN_WEB));
+        self::assertFalse(Pengaturan::boleh('admin', null));
     }
 }
