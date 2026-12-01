@@ -8,6 +8,7 @@ use AdeMS\Dapur\Asset\ConfigProvider as AsetConfigProvider;
 use AdeMS\Dapur\Asset\PenjagaAkses;
 use AdeMS\Dapur\Berkas\ConfigProvider as BerkasConfigProvider;
 use AdeMS\Dapur\User\ConfigProvider as UserConfigProvider;
+use AdeMS\Dapur\User\PenyajiHalaman;
 use Mezzio\Application;
 
 /**
@@ -56,10 +57,20 @@ final class ConfigProvider
                 'batas_diam'   => 3600,
                 'menu'         => [
                     ['label' => 'Ringkasan', 'rute' => 'dashboard.ringkasan', 'ikon' => 'speedometer2'],
-                    ['label' => 'Berkas', 'rute' => 'dashboard.berkas', 'ikon' => 'folder2-open'],
+                    ['label' => 'Berkas', 'rute' => 'dashboard.berkas', 'ikon' => 'folder2-open', 'kelompok' => 'Alat'],
                     // 'peran': menu hanya tampil untuk user dengan peran ini ('admin' = admin super atau admin web).
                     // 'kelompok': judul kelompok di menu samping (tanpa kunci ini: 'Dashboard').
+                    // 'urutan': angka lebih kecil tampil lebih dulu (tanpa kunci ini: 100).
                     ['label' => 'User', 'rute' => 'dashboard.user', 'ikon' => 'people', 'peran' => 'admin', 'kelompok' => 'Pengaturan'],
+                ],
+                // Halaman dari modul lain, mis. ['rute' => 'uang.transaksi', 'jalur' => '/transaksi',
+                // 'handler' => TransaksiHandler::class, 'metode' => ['GET', 'POST'], 'peran' => null,
+                // 'menu' => ['label' => 'Transaksi', 'ikon' => 'arrow-left-right', 'kelompok' => 'Uang']].
+                // Lihat README bagian "Menambahkan halaman dari modul lain".
+                'halaman'      => [],
+                // Kartu beranda dari modul (lihat README "Kartu beranda"). Kartu tanpa isi untuk user itu tidak tampil.
+                'kartu'        => [
+                    ['nama' => 'dashboard.database', 'judul' => 'Database perlu diperbarui', 'kelas' => Beranda\KartuDatabase::class, 'lebar' => 'penuh', 'urutan' => 1, 'peran' => 'admin_super', 'ikon' => 'database-exclamation'],
                 ],
             ],
             // Skema tabel user ikut terdaftar, agar `php dapur pasang` memasangnya (adems/dapur-database).
@@ -90,11 +101,17 @@ final class ConfigProvider
                     PesanError::class,
                     Handler\PesanErrorHandler::class,
                     Handler\RingkasanHandler::class,
+                    Handler\BerandaAturHandler::class,
+                    Beranda\Beranda::class,
+                    Beranda\KartuDatabase::class,
                     Handler\WebsiteHandler::class,
                     Handler\AsetHandler::class,
                     // Aset ber-akses "login" (adems/dapur-asset) diperiksa dengan login dashboard.
                     PenjagaAkses::class,
                 ], PabrikLayanan::class),
+                // Halaman modul lain merender di kerangka dashboard lewat interface PenyajiHalaman (adems/dapur-user),
+                // jadi modul tidak perlu mengenal kelas Tampilan.
+                'aliases'    => [PenyajiHalaman::class => Tampilan::class],
                 // Route /asset/... dan pengirim file aset ikut terdaftar (aman bila modul aset juga dimuat sendiri).
                 'delegators' => [
                     Application::class => [...$aset['dependencies']['delegators'][Application::class], RuteDelegator::class],
