@@ -4,7 +4,8 @@
  * ini sebagai $isi.
  *
  * Kerangka tidak membuat tata letak sendiri: item menu dashboard dikirim ke placeholder 'menu-samping', tombol
- * layar penuh (hanya layar besar) dan lonceng Pesan Error (admin) ke 'menu-alat', dan menu user (avatar) ke
+ * layar penuh (hanya layar besar, paling awal, tepat di kanan pemilih tema) dan lonceng Pesan Error (admin, paling
+ * akhir) ke 'menu-alat', dan menu user (avatar) ke
  * 'menu-kanan'. Layout Dapur (2.9 atau lebih baru) menampilkan menu samping di kiri, dan di layar
  * kecil membukanya lewat tombol menu (hamburger) di navbar.
  *
@@ -35,13 +36,17 @@
                                         </li>
 <?php endforeach ?>
 <?php $this->placeholder('menu-samping')->captureEnd() ?>
-<?php $this->placeholder('menu-alat')->captureStart() ?>
+<?php
+// Tombol layar penuh (layar besar) ditaruh di AWAL placeholder 'menu-alat', jadi selalu tepat di kanan pemilih tema,
+// walaupun modul (mis. Uang AdeMS) sudah lebih dulu mengisi placeholder itu.
+ob_start();
+?>
                             <li class="nav-item d-none d-lg-block">
                                 <button class="btn btn-link nav-link d-flex align-items-center" type="button" id="dashboardLayarPenuh" title="Layar penuh" aria-label="Layar penuh" hidden>
                                     <i class="bi bi-fullscreen"></i>
                                 </button>
                             </li>
-<?php $this->placeholder('menu-alat')->captureEnd() ?>
+<?php $this->placeholder('menu-alat')->prepend((string) ob_get_clean()) ?>
 <?php if ($this->notifikasi) : ?>
 <?php $n = $this->notifikasi ?>
 <?php $angka = $n['jumlah'] >= AdeMS\Dapur\Dashboard\PesanError::JUMLAH_MAKS ? $n['jumlah'] . '+' : (string) $n['jumlah'] ?>
