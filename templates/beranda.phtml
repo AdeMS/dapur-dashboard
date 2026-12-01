@@ -1,0 +1,110 @@
+<?php
+/**
+ * Kartu-kartu beranda (Beranda::render) dan mode "Atur beranda": tampilkan/sembunyikan dan ubah urutan kartu.
+ * Susunan disimpan per akun lewat POST ke $alamatAtur.
+ *
+ * @var list<array{nama: string, judul: string, lebar: string, ikon: string, tampil: bool, html: ?string}> $kartu
+ * @var bool $bisaDiatur
+ * @var string $alamatAtur
+ * @var string $tokenCsrf
+ * @var string $fieldCsrf
+ */
+?>
+<div class="dapur-beranda" data-alamat="<?= $this->escapeHtmlAttr($this->alamatAtur) ?>" data-csrf-nama="<?= $this->escapeHtmlAttr($this->fieldCsrf) ?>" data-csrf="<?= $this->escapeHtmlAttr($this->tokenCsrf) ?>">
+<?php if ($this->bisaDiatur) : ?>
+    <div class="d-flex justify-content-end gap-2 mb-2">
+        <button type="button" class="btn btn-sm btn-link text-body-secondary text-decoration-none dapur-beranda-mulai"><i class="bi bi-grid-1x2 me-1"></i>Atur beranda</button>
+        <div class="dapur-beranda-tombol d-none d-flex align-items-center gap-2 w-100">
+            <span class="small text-body-secondary me-auto">Pilih kartu yang tampil dan urutannya.</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary dapur-beranda-bawaan" title="Kembalikan susunan bawaan"><i class="bi bi-arrow-counterclockwise"></i><span class="d-none d-sm-inline ms-1">Bawaan</span></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary dapur-beranda-batal">Batal</button>
+            <button type="button" class="btn btn-sm btn-primary fw-semibold dapur-beranda-simpan">Simpan</button>
+        </div>
+    </div>
+<?php endif ?>
+    <div class="row g-3 dapur-beranda-kartu">
+<?php foreach ($this->kartu as $k) : ?>
+<?php $kosong = $k['html'] === null ?>
+        <div class="<?= $k['lebar'] === 'penuh' ? 'col-12' : 'col-12 col-lg-6' ?> dapur-kartu<?= $kosong ? ' dapur-kartu-kosong d-none' : '' ?>" data-kartu="<?= $this->escapeHtmlAttr($k['nama']) ?>" data-tampil="<?= $k['tampil'] ? '1' : '0' ?>">
+            <div class="dapur-kartu-atur d-none card card-body py-2 px-3 mb-2 flex-row align-items-center gap-2">
+                <i class="bi bi-<?= $this->escapeHtmlAttr($k['ikon']) ?>"></i>
+                <span class="fw-semibold me-auto text-truncate"><?= $this->escapeHtml($k['judul']) ?></span>
+                <div class="form-check form-switch mb-0" title="Tampilkan kartu ini">
+                    <input class="form-check-input dapur-kartu-tampil" type="checkbox" role="switch"<?= $k['tampil'] ? ' checked' : '' ?> aria-label="Tampilkan <?= $this->escapeHtmlAttr($k['judul']) ?>">
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary dapur-kartu-naik" aria-label="Pindah ke atas"><i class="bi bi-arrow-up"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary dapur-kartu-turun" aria-label="Pindah ke bawah"><i class="bi bi-arrow-down"></i></button>
+            </div>
+<?php if (! $kosong) : ?>
+            <div class="dapur-kartu-isi h-100"><?= $k['html'] ?></div>
+<?php endif ?>
+        </div>
+<?php endforeach ?>
+    </div>
+</div>
+<?php if ($this->bisaDiatur) : ?>
+<style>
+    /* Mode atur: setiap kartu (juga yang disembunyikan) menjadi satu bilah pengatur selebar baris; isinya disembunyikan
+       agar daftar mudah diurutkan, terutama di HP. */
+    .dapur-beranda.sedang-atur .dapur-beranda-kartu { --bs-gutter-y: .5rem; }
+    .dapur-beranda.sedang-atur .dapur-kartu { display: block !important; flex: 0 0 100%; max-width: 100%; }
+    .dapur-beranda.sedang-atur .dapur-kartu-atur { display: flex !important; margin-bottom: 0 !important; }
+    .dapur-beranda.sedang-atur .dapur-kartu-isi { display: none; }
+    .dapur-beranda.sedang-atur .dapur-kartu[data-tampil="0"] .dapur-kartu-atur { opacity: .6; }
+    .dapur-beranda.sedang-atur .dapur-kartu-mulai { display: none; }
+    .dapur-beranda:not(.sedang-atur) .dapur-kartu[data-tampil="0"] { display: none; }
+</style>
+<script>
+(() => {
+    const akar = document.currentScript.previousElementSibling.previousElementSibling;
+    if (!akar || !akar.classList.contains('dapur-beranda')) {
+        return;
+    }
+    const wadah = akar.querySelector('.dapur-beranda-kartu');
+    const mulai = akar.querySelector('.dapur-beranda-mulai');
+    const tombol = akar.querySelector('.dapur-beranda-tombol');
+    const kirim = async (data) => {
+        const f = new FormData();
+        f.append(akar.dataset.csrfNama, akar.dataset.csrf);
+        Object.entries(data).forEach(([k, v]) => f.append(k, v));
+        const r = await fetch(akar.dataset.alamat, { method: 'POST', body: f, headers: { Accept: 'application/json' } });
+        if (!r.ok) {
+            throw new Error((await r.json().catch(() => ({}))).galat || 'Susunan beranda gagal disimpan.');
+        }
+        location.reload();
+    };
+    const atur = (aktif) => {
+        akar.classList.toggle('sedang-atur', aktif);
+        mulai.classList.toggle('d-none', aktif);
+        tombol.classList.toggle('d-none', !aktif);
+    };
+    mulai.addEventListener('click', () => atur(true));
+    akar.querySelector('.dapur-beranda-batal').addEventListener('click', () => location.reload());
+    akar.querySelector('.dapur-beranda-bawaan').addEventListener('click', () => kirim({ bawaan: '1' }).catch((e) => alert(e.message)));
+    akar.querySelector('.dapur-beranda-simpan').addEventListener('click', () => {
+        const susunan = [...wadah.querySelectorAll('.dapur-kartu')].map((k) => (k.dataset.tampil === '1' ? '' : '-') + k.dataset.kartu);
+        kirim({ susunan: susunan.join(',') }).catch((e) => alert(e.message));
+    });
+    wadah.addEventListener('change', (e) => {
+        const s = e.target.closest('.dapur-kartu-tampil');
+        if (s) {
+            s.closest('.dapur-kartu').dataset.tampil = s.checked ? '1' : '0';
+        }
+    });
+    wadah.addEventListener('click', (e) => {
+        const naik = e.target.closest('.dapur-kartu-naik');
+        const turun = e.target.closest('.dapur-kartu-turun');
+        const k = (naik || turun)?.closest('.dapur-kartu');
+        if (!k) {
+            return;
+        }
+        if (naik && k.previousElementSibling) {
+            wadah.insertBefore(k, k.previousElementSibling);
+        } else if (turun && k.nextElementSibling) {
+            wadah.insertBefore(k.nextElementSibling, k);
+        }
+        (naik || turun).focus();
+    });
+})();
+</script>
+<?php endif ?>
