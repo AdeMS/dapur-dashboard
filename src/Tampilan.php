@@ -25,7 +25,10 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final class Tampilan implements PenyajiHalaman
 {
-    /** Template kerangka yang membungkus setiap halaman dashboard. */
+    /**
+     * Template kerangka bawaan yang membungkus setiap halaman dashboard. Bisa diganti lewat 'dashboard' => ['kerangka'];
+     * kerangka pengganti sebaiknya membungkus kerangka ini (lihat README), agar menu user dan notifikasi tetap ada.
+     */
     public const KERANGKA = 'dashboard::kerangka';
 
     /** Jumlah error terbaru di menu notifikasi. */
@@ -72,7 +75,7 @@ final class Tampilan implements PenyajiHalaman
         // dan kerangka itulah yang memakai layout website.
         $isi = $this->renderer->render($template, ['layout' => false] + $data);
 
-        return new HtmlResponse($this->renderer->render(self::KERANGKA, ['isi' => $isi] + $data), $status);
+        return new HtmlResponse($this->renderer->render($this->pengaturan->kerangka, ['isi' => $isi] + $data), $status);
     }
 
     /**
@@ -110,11 +113,7 @@ final class Tampilan implements PenyajiHalaman
     {
         $kelompok = [];
         foreach ($this->pengaturan->menu as $item) {
-            if (
-                $item['peran'] === null
-                || $item['peran'] === $peran
-                || ($item['peran'] === 'admin' && DaftarUser::peranAdmin(is_string($peran) ? $peran : null))
-            ) {
+            if (Pengaturan::boleh($item['peran'], $peran)) {
                 $kelompok[$item['kelompok']][] = $item;
             }
         }
