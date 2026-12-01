@@ -10,7 +10,10 @@ use AdeMS\Dapur\Asset\PenjagaAkses;
 use AdeMS\Dapur\Asset\Pengaturan as PengaturanAset;
 use AdeMS\Dapur\Asset\Unggahan;
 use AdeMS\Dapur\Berkas\PabrikLayanan as PabrikBerkas;
+use AdeMS\Dapur\Dashboard\Beranda\Beranda;
+use AdeMS\Dapur\Dashboard\Beranda\KartuDatabase;
 use AdeMS\Dapur\Dashboard\Handler\AsetHandler;
+use AdeMS\Dapur\Dashboard\Handler\BerandaAturHandler;
 use AdeMS\Dapur\Dashboard\Handler\PesanErrorHandler;
 use AdeMS\Dapur\Dashboard\Handler\RingkasanHandler;
 use AdeMS\Dapur\Dashboard\Handler\WebsiteHandler;
@@ -74,8 +77,17 @@ final class PabrikLayanan
             ConfigProvider::LUPA_SANDI => PabrikUser::lupaSandi($c, self::pintu($c)),
             ConfigProvider::ATUR_SANDI => PabrikUser::aturSandi($c, self::pintu($c)),
             ConfigProvider::VERIFIKASI_EMAIL => PabrikUser::verifikasiEmail($c, self::pintu($c)),
-            RingkasanHandler::class => new RingkasanHandler(
-                $c->get(Tampilan::class),
+            RingkasanHandler::class => new RingkasanHandler($c->get(Tampilan::class), $c->get(Beranda::class)),
+            Beranda::class => new Beranda(
+                $c->get(Pengaturan::class),
+                $c,
+                $c->get(TemplateRendererInterface::class),
+                $c->has(PengaturanMilikUser::class) ? $c->get(PengaturanMilikUser::class) : null,
+                Konteks::lingkup(),
+                $c->get(Pengaturan::class)->rute(Pengaturan::ALAMAT_ATUR_BERANDA),
+            ),
+            BerandaAturHandler::class => new BerandaAturHandler($c->get(Beranda::class)),
+            KartuDatabase::class => new KartuDatabase(
                 static fn (): Pemasang => PabrikPemasang::dariContainer($c),
                 'php dapur pasang' . (Konteks::websiteAktif() === null ? '' : ' --website=' . Konteks::websiteAktif()),
             ),
