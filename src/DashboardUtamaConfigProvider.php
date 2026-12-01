@@ -28,8 +28,8 @@ final class DashboardUtamaConfigProvider
         $config['dashboard']['alamat_dasar'] = '/';
         $config['dashboard']['utama']        = true;
 
-        // Website disisipkan sesudah Ringkasan, sebagai item pertama kelompok Pengaturan.
-        array_splice($config['dashboard']['menu'], 1, 0, [[
+        // Website disisipkan sesudah Ringkasan dan Berkas (kelompok Alat), sebagai item pertama kelompok Pengaturan.
+        array_splice($config['dashboard']['menu'], 2, 0, [[
             'label'    => 'Website',
             'rute'     => 'dashboard.website',
             'ikon'     => 'globe',
