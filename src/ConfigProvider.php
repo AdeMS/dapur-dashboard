@@ -61,7 +61,8 @@ final class ConfigProvider
                     // 'peran': menu hanya tampil untuk user dengan peran ini ('admin' = admin super atau admin web).
                     // 'kelompok': judul kelompok di menu samping (tanpa kunci ini: 'Dashboard').
                     // 'urutan': angka lebih kecil tampil lebih dulu (tanpa kunci ini: 100).
-                    ['label' => 'User', 'rute' => 'dashboard.user', 'ikon' => 'people', 'peran' => 'admin', 'kelompok' => 'Pengaturan'],
+                    // User paling akhir di kelompok Pengaturan (110): menu pengaturan modul (bawaan 100) tampil sebelumnya.
+                    ['label' => 'User', 'rute' => 'dashboard.user', 'ikon' => 'people', 'peran' => 'admin', 'kelompok' => 'Pengaturan', 'urutan' => 110],
                 ],
                 // Halaman dari modul lain, mis. ['rute' => 'uang.transaksi', 'jalur' => '/transaksi',
                 // 'handler' => TransaksiHandler::class, 'metode' => ['GET', 'POST'], 'peran' => null,
