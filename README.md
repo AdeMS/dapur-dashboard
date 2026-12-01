@@ -171,6 +171,8 @@ lonceng), dan muncul di menu samping. Daftarkan di ConfigProvider modul itu:
   `anggota`). Tanpa kunci ini, semua user yang punya akses ke website boleh membuka halaman.
 - **`urutan`** menu: angka lebih kecil tampil lebih dulu (bawaan 100). Menu dikelompokkan menurut `kelompok`,
   dengan urutan kelompok menurut kemunculan pertamanya.
+  Menu **User** (dan Aset di dashboard utama) memakai urutan 110, jadi menu pengaturan dari modul dengan urutan bawaan
+  tampil di atasnya.
 - Halaman yang tidak sah (nama rute ganda, jalur salah, metode tidak dikenal) dilewati dan dicatat di log PHP,
   agar dashboard tetap berjalan.
 
