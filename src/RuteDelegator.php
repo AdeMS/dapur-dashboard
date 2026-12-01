@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AdeMS\Dapur\Dashboard;
 
 use AdeMS\Dapur\Dashboard\Handler\AsetHandler;
+use AdeMS\Dapur\Dashboard\Handler\BerandaAturHandler;
 use AdeMS\Dapur\Dashboard\Handler\PesanErrorHandler;
 use AdeMS\Dapur\Dashboard\Handler\RingkasanHandler;
 use AdeMS\Dapur\Dashboard\Handler\WebsiteHandler;
@@ -30,7 +31,9 @@ final class RuteDelegator
         $app->route($atur->rute('/atur-sandi'), [...$publik, ConfigProvider::ATUR_SANDI], ['GET', 'POST'], 'dashboard.atur_sandi');
         $app->route($atur->rute('/verifikasi-email'), [...$publik, ConfigProvider::VERIFIKASI_EMAIL], ['GET', 'POST'], 'dashboard.verifikasi_email');
         $app->post($atur->rute('/keluar'), [...$masuk, ConfigProvider::KELUAR], 'dashboard.keluar');
-        $app->get($atur->rute(), [...$masuk, RingkasanHandler::class], 'dashboard.ringkasan');
+        // Ringkasan di beranda dashboard, atau di /ringkasan bila beranda dipakai halaman modul (mis. Uang AdeMS).
+        $app->get($atur->beranda === null ? $atur->rute() : $atur->rute(Pengaturan::ALAMAT_RINGKASAN), [...$masuk, RingkasanHandler::class], 'dashboard.ringkasan');
+        $app->post($atur->rute(Pengaturan::ALAMAT_ATUR_BERANDA), [...$masuk, BerandaAturHandler::class], 'dashboard.beranda.atur');
         $app->route($atur->rute('/profil'), [...$masuk, ConfigProvider::PROFIL], ['GET', 'POST'], 'dashboard.profil');
         $app->route($atur->rute('/pengaturan'), [...$masuk, ConfigProvider::PENGATURAN], ['GET', 'POST'], 'dashboard.pengaturan');
         $app->route($atur->rute('/user'), [...$masuk, ConfigProvider::KELOLA_USER], ['GET', 'POST'], 'dashboard.user');
@@ -42,6 +45,13 @@ final class RuteDelegator
         $app->get($atur->rute('/berkas/{kode:[0-9A-Za-z]{22}}[/{nama:.+}]'), [...$masuk, ConfigProvider::BERKAS_BUKA], 'dashboard.berkas.buka');
         // Tautan publik berkas: tanpa login dan tanpa session.
         $app->get($atur->rute('/b/{token:[0-9A-Za-z]{32}}[/{sisa:.+}]'), ConfigProvider::BERKAS_PUBLIK, 'dashboard.berkas.publik');
+
+        // Halaman dari modul lain ('dashboard' => ['halaman' => [...]]): wajib login, tampil di kerangka dashboard, dan
+        // dijaga peran bila halaman itu memakai syarat 'peran'.
+        foreach ($atur->halaman as $h) {
+            $jaga = $h['peran'] === null ? [] : [new PeranHalamanMiddleware($h['peran'], $container->get(Tampilan::class))];
+            $app->route($atur->rute($h['jalur']), [...$masuk, ...$jaga, $h['handler']], $h['metode'], $h['rute']);
+        }
 
         if ($atur->utama) {
             $app->get($atur->rute('/website'), [...$masuk, WebsiteHandler::class], 'dashboard.website');
