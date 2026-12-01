@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AdeMS\Dapur\Dashboard\Test;
+
+use AdeMS\Dapur\Dashboard\Beranda\Beranda;
+use AdeMS\Dapur\Dashboard\Beranda\KartuBeranda;
+use AdeMS\Dapur\Dashboard\Pengaturan;
+use AdeMS\Dapur\User\Middleware\WajibMasukMiddleware;
+use AdeMS\Dapur\User\NamaTabel;
+use AdeMS\Dapur\User\PengaturanUser;
+use AdeMS\Dapur\User\User;
+use Laminas\Db\Adapter\Adapter;
+use Laminas\Diactoros\ServerRequest;
+use Laminas\ServiceManager\ServiceManager;
+use Mezzio\Template\TemplatePath;
+use Mezzio\Template\TemplateRendererInterface;
+use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ServerRequestInterface;
+use RuntimeException;
+
+final class BerandaTest extends TestCase
+{
+    private PengaturanUser $pu;
+
+    /** @var array<string, array<string, mixed>> template => data terakhir yang dirender */
+    private array $dirender = [];
+
+    private function beranda(array $kartu, array $layanan = []): Beranda
+    {
+        $db = new Adapter(['driver' => 'Pdo_Sqlite', 'database' => ':memory:']);
+        $db->query('CREATE TABLE user_pengaturan (user_id INTEGER, kunci TEXT, nilai TEXT)', Adapter::QUERY_MODE_EXECUTE);
+        $this->pu = new PengaturanUser($db, new NamaTabel());
+
+        $uji      = $this;
+        $renderer = new class ($uji) implements TemplateRendererInterface {
+            public function __construct(private readonly BerandaTest $uji)
+            {
+            }
+
+            public function render(string $name, $params = []): string
+            {
+                $this->uji->catat($name, (array) $params);
+
+                return "[{$name}]";
+            }
+
+            public function addPath(string $path, ?string $namespace = null): void
+            {
+            }
+
+            /** @return TemplatePath[] */
+            public function getPaths(): array
+            {
+                return [];
+            }
+
+            public function addDefaultParam(string $templateName, string $param, mixed $value): void
+            {
+            }
+        };
+
+        return new Beranda(new Pengaturan(['kartu' => $kartu]), new ServiceManager(['services' => $layanan]), $renderer, $this->pu, 'tes.contoh', '/beranda/atur');
+    }
+
+    /** @param array<string, mixed> $data */
+    public function catat(string $template, array $data): void
+    {
+        $this->dirender[$template] = $data;
+    }
+
+    private static function kartu(?array $isi): KartuBeranda
+    {
+        return new class ($isi) implements KartuBeranda {
+            public function __construct(private readonly ?array $isi)
+            {
+            }
+
+            public function isi(ServerRequestInterface $request): ?array
+            {
+                return $this->isi;
+            }
+        };
+    }
+
+    private const KARTU = [
+        ['nama' => 'a.satu', 'judul' => 'Satu', 'kelas' => 'K1', 'urutan' => 20],
+        ['nama' => 'a.dua', 'judul' => 'Dua', 'kelas' => 'K2', 'urutan' => 10, 'lebar' => 'penuh'],
+        ['nama' => 'a.admin', 'judul' => 'Admin', 'kelas' => 'K3', 'urutan' => 30, 'peran' => 'admin'],
+        ['nama' => 'a.pilihan', 'judul' => 'Pilihan', 'kelas' => 'K4', 'urutan' => 40, 'bawaan' => false],
+        ['nama' => 'Tidak Sah', 'judul' => 'X', 'kelas' => 'X'],
+    ];
+
+    public function testSusunanBawaanMenurutUrutanDanPeran(): void
+    {
+        $b = $this->beranda(self::KARTU);
+
+        $anggota = $b->susunan(1, 'anggota');
+        self::assertSame(['a.dua', 'a.satu', 'a.pilihan'], array_column($anggota, 'nama'));
+        self::assertSame([true, true, false], array_column($anggota, 'tampil'));
+        self::assertSame(['penuh', 'setengah', 'setengah'], array_column($anggota, 'lebar'));
+        self::assertSame(['a.dua', 'a.satu', 'a.admin', 'a.pilihan'], array_column($b->susunan(1, 'admin_web'), 'nama'));
+    }
+
+    public function testSimpanSusunanPerAkunDanKembalikanBawaan(): void
+    {
+        $b = $this->beranda(self::KARTU);
+
+        $b->simpan(1, ['a.pilihan', '-a.dua', 'tidak.dikenal', 'a.satu', 'a.satu']);
+        self::assertSame('a.pilihan,-a.dua,a.satu', $this->pu->ambil(1, 'dashboard.beranda.tes.contoh'));
+
+        $s = $b->susunan(1, 'admin');
+        // Kartu yang belum ada di pilihan (a.admin) ditaruh di akhir menurut bawaannya.
+        self::assertSame(['a.pilihan', 'a.dua', 'a.satu', 'a.admin'], array_column($s, 'nama'));
+        self::assertSame([true, false, true, true], array_column($s, 'tampil'));
+        // Akun lain tetap memakai susunan bawaan.
+        self::assertSame(['a.dua', 'a.satu', 'a.pilihan'], array_column($b->susunan(2, 'anggota'), 'nama'));
+
+        $b->simpan(1, null);
+        self::assertNull($this->pu->ambil(1, 'dashboard.beranda.tes.contoh'));
+    }
+
+    public function testRenderKartuKosongGagalDanTersembunyi(): void
+    {
+        $b = $this->beranda(self::KARTU, [
+            'K1' => self::kartu(['template' => 'x::satu', 'data' => ['n' => 1]]),
+            'K2' => self::kartu(null),
+            'K3' => new \stdClass(),
+            'K4' => self::kartu(['template' => 'x::empat', 'data' => []]),
+        ]);
+        $b->render((new ServerRequest())
+            ->withAttribute(User::class, new User(1, 'a@contoh.com', 'A', '', true))
+            ->withAttribute(WajibMasukMiddleware::ATRIBUT_PERAN, 'admin_web'));
+
+        $kartu = array_column($this->dirender[Beranda::TEMPLATE]['kartu'], 'html', 'nama');
+        self::assertNull($kartu['a.dua']);                       // tidak punya isi saat ini
+        self::assertSame('[x::satu]', $kartu['a.satu']);
+        self::assertSame(1, $this->dirender['x::satu']['n']);
+        self::assertStringContainsString('gagal dimuat', (string) $kartu['a.admin']); // bukan KartuBeranda
+        self::assertNull($kartu['a.pilihan']);                   // disembunyikan (bawaan false): tidak dirender
+        self::assertArrayNotHasKey('x::empat', $this->dirender);
+        self::assertTrue($this->dirender[Beranda::TEMPLATE]['bisaDiatur']);
+    }
+
+    public function testUraikan(): void
+    {
+        self::assertSame(['a.b' => true, 'c.d' => false], Beranda::uraikan(' a.b , -c.d,, a.b'));
+        self::assertSame([], Beranda::uraikan(''));
+    }
+}
