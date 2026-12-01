@@ -43,6 +43,7 @@ final class DashboardUtamaConfigProvider
             'ikon'     => 'box-seam',
             'peran'    => DaftarUser::PERAN_ADMIN_SUPER,
             'kelompok' => 'Pengaturan',
+            'urutan'   => 110,
         ];
 
         return $config;
