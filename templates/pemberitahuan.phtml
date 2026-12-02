@@ -1,0 +1,28 @@
+<?php
+/**
+ * Pemberitahuan di bagian atas beranda (Beranda::render). Tidak ikut "Atur beranda": selalu tampil paling atas selama
+ * ada, lalu hilang sendiri.
+ *
+ * @var list<\AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan> $pemberitahuan
+ */
+use AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan;
+
+?>
+<?php foreach ($this->pemberitahuan as $p) : ?>
+<?php [$warna, $ikon] = Pemberitahuan::TINGKAT[$p->tingkat]; ?>
+<div class="alert alert-<?= $warna ?> d-flex gap-3 shadow-sm dapur-pemberitahuan" role="<?= $p->tingkat === Pemberitahuan::KRITIS ? 'alert' : 'status' ?>">
+    <i class="bi bi-<?= $this->escapeHtmlAttr($p->ikon ?? $ikon) ?> fs-4 lh-1" aria-hidden="true"></i>
+    <div class="text-break" style="min-width: 0">
+        <div class="fw-semibold"><?= $this->escapeHtml($p->judul) ?></div>
+<?php if ($p->pesan !== '') : ?>
+        <div class="small"><?= $this->escapeHtml($p->pesan) ?></div>
+<?php endif ?>
+<?php if ($p->perintah !== null) : ?>
+        <code class="d-inline-block small mt-1 text-reset"><?= $this->escapeHtml($p->perintah) ?></code>
+<?php endif ?>
+<?php if ($p->tautan !== null) : ?>
+        <div class="small mt-1"><a class="alert-link" href="<?= $this->escapeHtmlAttr($p->tautan) ?>"><?= $this->escapeHtml($p->teksTautan ?? 'Lihat') ?></a></div>
+<?php endif ?>
+    </div>
+</div>
+<?php endforeach ?>
