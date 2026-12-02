@@ -11,7 +11,7 @@ use AdeMS\Dapur\Asset\Pengaturan as PengaturanAset;
 use AdeMS\Dapur\Asset\Unggahan;
 use AdeMS\Dapur\Berkas\PabrikLayanan as PabrikBerkas;
 use AdeMS\Dapur\Dashboard\Beranda\Beranda;
-use AdeMS\Dapur\Dashboard\Beranda\KartuDatabase;
+use AdeMS\Dapur\Dashboard\Beranda\PemberitahuanDatabase;
 use AdeMS\Dapur\Dashboard\Handler\AsetHandler;
 use AdeMS\Dapur\Dashboard\Handler\BerandaAturHandler;
 use AdeMS\Dapur\Dashboard\Handler\PesanErrorHandler;
@@ -87,7 +87,7 @@ final class PabrikLayanan
                 $c->get(Pengaturan::class)->rute(Pengaturan::ALAMAT_ATUR_BERANDA),
             ),
             BerandaAturHandler::class => new BerandaAturHandler($c->get(Beranda::class)),
-            KartuDatabase::class => new KartuDatabase(
+            PemberitahuanDatabase::class => new PemberitahuanDatabase(
                 static fn (): Pemasang => PabrikPemasang::dariContainer($c),
                 'php dapur pasang' . (Konteks::websiteAktif() === null ? '' : ' --website=' . Konteks::websiteAktif()),
             ),
