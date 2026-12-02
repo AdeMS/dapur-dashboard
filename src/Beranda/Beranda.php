@@ -134,13 +134,46 @@ final class Beranda
         $sesi = $request->getAttribute(Sesi::class);
 
         return $this->renderer->render(self::TEMPLATE, [
-            'layout'     => false,
-            'kartu'      => $kartu,
+            'layout'        => false,
+            'pemberitahuan' => $this->pemberitahuan($request),
+            'kartu'         => $kartu,
             'bisaDiatur' => $this->bisaDiatur() && $kartu !== [],
             'alamatAtur' => $this->alamatAtur,
             'tokenCsrf'  => $sesi instanceof Sesi ? (new TokenCsrf($sesi))->token() : '',
             'fieldCsrf'  => TokenCsrf::FIELD,
         ]);
+    }
+
+    /**
+     * Pemberitahuan yang berlaku untuk user ini, menurut urutan sumbernya. Sumber yang gagal dilewati (galatnya tercatat).
+     *
+     * @return list<Pemberitahuan>
+     */
+    public function pemberitahuan(ServerRequestInterface $request): array
+    {
+        $peran = $request->getAttribute(WajibMasukMiddleware::ATRIBUT_PERAN);
+        $hasil = [];
+        foreach ($this->pengaturan->pemberitahuan as $p) {
+            if (! Pengaturan::boleh($p['peran'], $peran)) {
+                continue;
+            }
+            try {
+                $sumber = $this->container->get($p['kelas']);
+                if (! $sumber instanceof PemberitahuanBeranda) {
+                    throw new \RuntimeException("Layanan {$p['kelas']} bukan PemberitahuanBeranda.");
+                }
+                $isi = $sumber->isi($request);
+                foreach ($isi instanceof Pemberitahuan ? [$isi] : ($isi ?? []) as $satu) {
+                    if ($satu instanceof Pemberitahuan) {
+                        $hasil[] = $satu;
+                    }
+                }
+            } catch (Throwable $e) {
+                error_log("dapur-dashboard: pemberitahuan beranda {$p['nama']} gagal: " . $e->getMessage());
+            }
+        }
+
+        return $hasil;
     }
 
     /** @param array{nama: string, judul: string, kelas: string} $k */
