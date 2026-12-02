@@ -12,7 +12,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 /**
  * Halaman Ringkasan dashboard: judul dan kartu-kartu beranda (Beranda). Peringatan "Database perlu diperbarui" untuk
- * admin super kini berupa kartu (Beranda\KartuDatabase).
+ * admin super kini berupa pemberitahuan di atas kartu (Beranda\PemberitahuanDatabase).
  */
 final class RingkasanHandler implements RequestHandlerInterface
 {
