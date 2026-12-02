@@ -52,6 +52,13 @@ final class Pengaturan
      */
     public readonly array $kartu;
 
+    /**
+     * Pemberitahuan beranda dari semua modul ('dashboard' => ['pemberitahuan' => [...]]), sudah diperiksa dan diurutkan.
+     *
+     * @var list<array{nama: string, kelas: string, urutan: int, peran: ?string}>
+     */
+    public readonly array $pemberitahuan;
+
     /** Lebar kartu beranda: penuh = satu baris, setengah = dua kolom di layar lebar (satu kolom di HP). */
     public const LEBAR_KARTU = ['penuh', 'setengah'];
 
@@ -117,6 +124,19 @@ final class Pengaturan
         $kartu = array_values($kartu);
         usort($kartu, static fn (array $a, array $b): int => $a['urutan'] <=> $b['urutan']);
         $this->kartu = $kartu;
+
+        $pemberitahuan = [];
+        foreach (is_array($config['pemberitahuan'] ?? null) ? $config['pemberitahuan'] : [] as $p) {
+            $p = is_array($p) ? self::pemberitahuan($p) : null;
+            if ($p === null || isset($pemberitahuan[$p['nama']])) {
+                error_log('dapur-dashboard: pemberitahuan beranda dilewati (tidak sah atau nama ganda).');
+                continue;
+            }
+            $pemberitahuan[$p['nama']] = $p;
+        }
+        $pemberitahuan = array_values($pemberitahuan);
+        usort($pemberitahuan, static fn (array $a, array $b): int => $a['urutan'] <=> $b['urutan']);
+        $this->pemberitahuan = $pemberitahuan;
 
         $this->menu    = $menu;
         $this->halaman = $halaman;
@@ -205,6 +225,31 @@ final class Pengaturan
             'peran'  => is_string($k['peran'] ?? null) ? $k['peran'] : null,
             'bawaan' => ($k['bawaan'] ?? true) !== false,
             'ikon'   => is_string($k['ikon'] ?? null) ? $k['ikon'] : 'grid',
+        ];
+    }
+
+    /**
+     * Satu sumber pemberitahuan beranda: 'nama' (aturan sama dengan nama kartu), 'kelas' (layanan PemberitahuanBeranda),
+     * 'urutan' (bawaan 100), 'peran' (syarat seperti menu).
+     *
+     * @param array<mixed> $p
+     * @return array{nama: string, kelas: string, urutan: int, peran: ?string}|null
+     */
+    private static function pemberitahuan(array $p): ?array
+    {
+        $nama = $p['nama'] ?? null;
+        if (
+            ! is_string($nama) || strlen($nama) > 40 || preg_match('/^[a-z0-9_]+(\.[a-z0-9_]+)+$/', $nama) !== 1
+            || ! is_string($p['kelas'] ?? null) || $p['kelas'] === ''
+        ) {
+            return null;
+        }
+
+        return [
+            'nama'   => $nama,
+            'kelas'  => $p['kelas'],
+            'urutan' => is_int($p['urutan'] ?? null) ? $p['urutan'] : self::URUTAN_BAWAAN,
+            'peran'  => is_string($p['peran'] ?? null) ? $p['peran'] : null,
         ];
     }
 
