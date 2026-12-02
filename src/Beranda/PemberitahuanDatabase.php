@@ -12,10 +12,10 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * Kartu "Database perlu diperbarui" untuk admin super: hanya muncul bila ada tabel, kolom, atau langkah data modul
- * yang belum dipasang (`php dapur pasang`).
+ * Pemberitahuan "Database perlu diperbarui" untuk admin super: hanya muncul bila ada tabel, kolom, atau langkah data
+ * modul yang belum dipasang (`php dapur pasang`).
  */
-final class KartuDatabase implements KartuBeranda
+final class PemberitahuanDatabase implements PemberitahuanBeranda
 {
     /** @param Closure(): Pemasang $pemasang dibuat hanya bila perlu */
     public function __construct(
@@ -24,7 +24,7 @@ final class KartuDatabase implements KartuBeranda
     ) {
     }
 
-    public function isi(ServerRequestInterface $request): ?array
+    public function isi(ServerRequestInterface $request): ?Pemberitahuan
     {
         if ($request->getAttribute(WajibMasukMiddleware::ATRIBUT_PERAN) !== DaftarUser::PERAN_ADMIN_SUPER) {
             return null;
@@ -34,12 +34,18 @@ final class KartuDatabase implements KartuBeranda
             if (! ($this->pemasang)()->perluDiperbarui()) {
                 return null;
             }
-            $galat = null;
+            $pesan = 'Ada tabel, kolom, atau langkah data modul yang belum dipasang. Beberapa fitur mungkin belum berjalan sampai database diperbarui.';
         } catch (Throwable $e) {
             error_log('dapur-dashboard: pemeriksaan database gagal: ' . $e->getMessage());
-            $galat = $e->getMessage();
+            $pesan = 'Pemeriksaan tabel modul gagal: ' . $e->getMessage();
         }
 
-        return ['template' => 'dashboard::kartu/database', 'data' => ['perintah' => $this->perintahPasang, 'galat' => $galat]];
+        return new Pemberitahuan(
+            Pemberitahuan::PERINGATAN,
+            'Database perlu diperbarui',
+            $pesan . ' Jalankan dari folder inti di server:',
+            $this->perintahPasang,
+            ikon: 'database-exclamation',
+        );
     }
 }
