@@ -3,6 +3,7 @@
  * Kartu-kartu beranda (Beranda::render) dan mode "Atur beranda": tampilkan/sembunyikan dan ubah urutan kartu.
  * Susunan disimpan per akun lewat POST ke $alamatAtur.
  *
+ * @var list<\AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan> $pemberitahuan
  * @var list<array{nama: string, judul: string, lebar: string, ikon: string, tampil: bool, html: ?string}> $kartu
  * @var bool $bisaDiatur
  * @var string $alamatAtur
@@ -11,6 +12,7 @@
  */
 ?>
 <div class="dapur-beranda" data-alamat="<?= $this->escapeHtmlAttr($this->alamatAtur) ?>" data-csrf-nama="<?= $this->escapeHtmlAttr($this->fieldCsrf) ?>" data-csrf="<?= $this->escapeHtmlAttr($this->tokenCsrf) ?>">
+<?= $this->partial('dashboard::pemberitahuan', ['pemberitahuan' => $this->pemberitahuan ?? []]) ?>
 <?php if ($this->bisaDiatur) : ?>
     <div class="d-flex justify-content-end gap-2 mb-2">
         <button type="button" class="btn btn-sm btn-link text-body-secondary text-decoration-none dapur-beranda-mulai"><i class="bi bi-grid-1x2 me-1"></i>Atur beranda</button>
