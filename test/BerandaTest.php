@@ -6,6 +6,8 @@ namespace AdeMS\Dapur\Dashboard\Test;
 
 use AdeMS\Dapur\Dashboard\Beranda\Beranda;
 use AdeMS\Dapur\Dashboard\Beranda\KartuBeranda;
+use AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan;
+use AdeMS\Dapur\Dashboard\Beranda\PemberitahuanBeranda;
 use AdeMS\Dapur\Dashboard\Pengaturan;
 use AdeMS\Dapur\User\Middleware\WajibMasukMiddleware;
 use AdeMS\Dapur\User\NamaTabel;
@@ -27,7 +29,7 @@ final class BerandaTest extends TestCase
     /** @var array<string, array<string, mixed>> template => data terakhir yang dirender */
     private array $dirender = [];
 
-    private function beranda(array $kartu, array $layanan = []): Beranda
+    private function beranda(array $kartu, array $layanan = [], array $pemberitahuan = []): Beranda
     {
         $db = new Adapter(['driver' => 'Pdo_Sqlite', 'database' => ':memory:']);
         $db->query('CREATE TABLE user_pengaturan (user_id INTEGER, kunci TEXT, nilai TEXT)', Adapter::QUERY_MODE_EXECUTE);
@@ -61,7 +63,7 @@ final class BerandaTest extends TestCase
             }
         };
 
-        return new Beranda(new Pengaturan(['kartu' => $kartu]), new ServiceManager(['services' => $layanan]), $renderer, $this->pu, 'tes.contoh', '/beranda/atur');
+        return new Beranda(new Pengaturan(['kartu' => $kartu, 'pemberitahuan' => $pemberitahuan]), new ServiceManager(['services' => $layanan]), $renderer, $this->pu, 'tes.contoh', '/beranda/atur');
     }
 
     /** @param array<string, mixed> $data */
@@ -141,6 +143,49 @@ final class BerandaTest extends TestCase
         self::assertNull($kartu['a.pilihan']);                   // disembunyikan (bawaan false): tidak dirender
         self::assertArrayNotHasKey('x::empat', $this->dirender);
         self::assertTrue($this->dirender[Beranda::TEMPLATE]['bisaDiatur']);
+    }
+
+    public function testPemberitahuanSelaluDiAtasMenurutPeranDanUrutan(): void
+    {
+        $sumber = static fn (mixed $isi): PemberitahuanBeranda => new class ($isi) implements PemberitahuanBeranda {
+            public function __construct(private readonly mixed $isi)
+            {
+            }
+
+            public function isi(ServerRequestInterface $request): Pemberitahuan|array|null
+            {
+                if ($this->isi instanceof \Throwable) {
+                    throw $this->isi;
+                }
+
+                return $this->isi;
+            }
+        };
+        $b = $this->beranda(self::KARTU, [
+            'P1' => $sumber(new Pemberitahuan(Pemberitahuan::INFO, 'Satu')),
+            'P2' => $sumber([new Pemberitahuan(Pemberitahuan::KRITIS, 'Dua'), new Pemberitahuan(Pemberitahuan::SUKSES, 'Tiga')]),
+            'P3' => $sumber(null),
+            'P4' => $sumber(new RuntimeException('rusak')),
+            'P5' => $sumber(new Pemberitahuan(Pemberitahuan::PERINGATAN, 'Khusus super')),
+        ], [
+            ['nama' => 'p.satu', 'kelas' => 'P1', 'urutan' => 20],
+            ['nama' => 'p.dua', 'kelas' => 'P2', 'urutan' => 10],
+            ['nama' => 'p.kosong', 'kelas' => 'P3'],
+            ['nama' => 'p.rusak', 'kelas' => 'P4'],
+            ['nama' => 'p.super', 'kelas' => 'P5', 'peran' => 'admin_super', 'urutan' => 1],
+            ['nama' => 'tanpa-titik', 'kelas' => 'P1'],
+        ]);
+        $request = (new ServerRequest())
+            ->withAttribute(User::class, new User(1, 'a@contoh.com', 'A', '', true))
+            ->withAttribute(WajibMasukMiddleware::ATRIBUT_PERAN, 'admin_web');
+
+        $b->render($request);
+        self::assertSame(['Dua', 'Tiga', 'Satu'], array_map(static fn (Pemberitahuan $p): string => $p->judul, $this->dirender[Beranda::TEMPLATE]['pemberitahuan']));
+        // Pemberitahuan tidak ikut susunan kartu, jadi tidak bisa disembunyikan atau dipindah.
+        self::assertNotContains('p.satu', array_column($b->susunan(1, 'admin_web'), 'nama'));
+
+        $super = array_map(static fn (Pemberitahuan $p): string => $p->judul, $b->pemberitahuan($request->withAttribute(WajibMasukMiddleware::ATRIBUT_PERAN, 'admin_super')));
+        self::assertSame('Khusus super', $super[0]);
     }
 
     public function testUraikan(): void
