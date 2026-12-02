@@ -70,8 +70,11 @@ final class ConfigProvider
                 // Lihat README bagian "Menambahkan halaman dari modul lain".
                 'halaman'      => [],
                 // Kartu beranda dari modul (lihat README "Kartu beranda"). Kartu tanpa isi untuk user itu tidak tampil.
-                'kartu'        => [
-                    ['nama' => 'dashboard.database', 'judul' => 'Database perlu diperbarui', 'kelas' => Beranda\KartuDatabase::class, 'lebar' => 'penuh', 'urutan' => 1, 'peran' => 'admin_super', 'ikon' => 'database-exclamation'],
+                'kartu'        => [],
+                // Pemberitahuan di bagian atas beranda (lihat README "Pemberitahuan beranda"): selalu paling atas, tidak
+                // ikut "Atur beranda", hilang sendiri bila tidak ada yang perlu diberitahukan.
+                'pemberitahuan' => [
+                    ['nama' => 'dashboard.database', 'kelas' => Beranda\PemberitahuanDatabase::class, 'urutan' => 1, 'peran' => 'admin_super'],
                 ],
             ],
             // Skema tabel user ikut terdaftar, agar `php dapur pasang` memasangnya (adems/dapur-database).
@@ -104,7 +107,7 @@ final class ConfigProvider
                     Handler\RingkasanHandler::class,
                     Handler\BerandaAturHandler::class,
                     Beranda\Beranda::class,
-                    Beranda\KartuDatabase::class,
+                    Beranda\PemberitahuanDatabase::class,
                     Handler\WebsiteHandler::class,
                     Handler\AsetHandler::class,
                     // Aset ber-akses "login" (adems/dapur-asset) diperiksa dengan login dashboard.
