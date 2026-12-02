@@ -223,8 +223,39 @@ Kelasnya menerapkan `AdeMS\Dapur\Dashboard\Beranda\KartuBeranda`: method `isi($r
 Halaman modul yang menjadi beranda menampilkan kartu dengan layanan `Beranda`:
 `$container->get(Beranda::class)->render($request)` menghasilkan HTML kartu-kartu itu.
 
-Kartu bawaan dashboard: **Database perlu diperbarui** (admin super, hanya bila `php dapur pasang` perlu dijalankan).
-Pesan Error tidak dibuat kartu karena sudah ada di lonceng notifikasi navbar.
+Dashboard sendiri tidak membawa kartu: Pesan Error sudah ada di lonceng notifikasi navbar, dan peringatan database
+berupa [pemberitahuan](#pemberitahuan-beranda).
+
+### Pemberitahuan beranda
+
+Hal yang perlu segera diketahui user, misalnya **Database perlu diperbarui**, tidak dibuat kartu tetapi
+**pemberitahuan**: kotak berikon di bagian paling atas beranda, di atas semua kartu. Pemberitahuan tidak ikut
+**Atur beranda**, jadi tidak bisa disembunyikan atau dipindah, dan hilang sendiri bila tidak ada lagi yang perlu
+diberitahukan (misalnya sesudah `php dapur pasang` dijalankan).
+
+Mendaftarkan pemberitahuan di `ConfigProvider` modul:
+
+```php
+'dashboard' => [
+    'pemberitahuan' => [
+        [
+            'nama'   => 'uang.tagihan',             // unik, huruf kecil dengan titik
+            'kelas'  => PemberitahuanTagihan::class, // layanan di container, menerapkan PemberitahuanBeranda
+            'urutan' => 50,                         // makin kecil makin atas (bawaan 100)
+            'peran'  => null,                       // syarat peran seperti menu; null = semua user
+        ],
+    ],
+],
+```
+
+Kelasnya menerapkan `AdeMS\Dapur\Dashboard\Beranda\PemberitahuanBeranda`: method `isi($request)` mengembalikan satu
+`Pemberitahuan`, daftar `Pemberitahuan`, atau `null` bila tidak ada yang perlu diberitahukan. `Pemberitahuan` berisi
+tingkat (`info`, `sukses`, `peringatan`, `kritis`; menentukan warna dan ikon), judul, pesan (teks biasa), perintah
+opsional (tampil sebagai kode), tautan opsional, dan ikon pengganti opsional. Sumber yang gagal dilewati dan galatnya
+tercatat; beranda tetap tampil.
+
+Pemberitahuan bawaan dashboard: **Database perlu diperbarui** (admin super, hanya bila `php dapur pasang` perlu
+dijalankan).
 
 ### Kelola user
 
@@ -344,7 +375,7 @@ Dashboard 2.11 menambahkan pendaftaran halaman dari modul lain (lihat
 [Menambahkan halaman dari modul lain](#menambahkan-halaman-dari-modul-lain)), kunci menu `'urutan'`,
 [kartu beranda](#kartu-beranda) yang bisa diatur tiap akun, dan pengaturan `'kerangka'` (modul boleh membungkus
 kerangka dashboard dengan susunan halamannya sendiri). Peringatan "Database perlu diperbarui" di Ringkasan kini berupa
-kartu. Tidak ada perubahan tabel. Ubah `composer.local.json` menjadi `"adems/dapur-dashboard": "^2.11"`, jalankan `composer update`
+[pemberitahuan](#pemberitahuan-beranda) yang selalu tampil paling atas beranda. Tidak ada perubahan tabel. Ubah `composer.local.json` menjadi `"adems/dapur-dashboard": "^2.11"`, jalankan `composer update`
 dari folder inti, lalu hapus cache konfigurasi.
 
 ## Memperbarui dari 2.9
