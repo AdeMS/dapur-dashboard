@@ -6,7 +6,8 @@ namespace AdeMS\Dapur\Dashboard\Test;
 
 use AdeMS\Dapur\Asset\AsetSkema;
 use AdeMS\Dapur\Berkas\BerkasSkema;
-use AdeMS\Dapur\Dashboard\Beranda\KartuDatabase;
+use AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan;
+use AdeMS\Dapur\Dashboard\Beranda\PemberitahuanDatabase;
 use AdeMS\Dapur\Dashboard\ConfigProvider;
 use AdeMS\Dapur\Database\KonteksSkema;
 use AdeMS\Dapur\Database\Pemasang;
@@ -18,12 +19,11 @@ use Laminas\Diactoros\ServerRequest;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-final class KartuDatabaseTest extends TestCase
+final class PemberitahuanDatabaseTest extends TestCase
 {
-    /** @return array{template: string, data: array<string, mixed>}|null */
-    private function isi(?string $peran, Closure $pemasang): ?array
+    private function isi(?string $peran, Closure $pemasang): ?Pemberitahuan
     {
-        return (new KartuDatabase($pemasang, 'php dapur pasang'))->isi(
+        return (new PemberitahuanDatabase($pemasang, 'php dapur pasang'))->isi(
             (new ServerRequest())->withAttribute(WajibMasukMiddleware::ATRIBUT_PERAN, $peran),
         );
     }
@@ -43,10 +43,11 @@ final class KartuDatabaseTest extends TestCase
         $db = new Adapter(['driver' => 'Pdo_Sqlite', 'database' => ':memory:']);
 
         $isi = $this->isi('admin_super', $this->pemasang($db));
-        self::assertSame('dashboard::kartu/database', $isi['template'] ?? null);
-        self::assertSame(['perintah' => 'php dapur pasang', 'galat' => null], $isi['data']);
+        self::assertSame(Pemberitahuan::PERINGATAN, $isi?->tingkat);
+        self::assertSame('Database perlu diperbarui', $isi->judul);
+        self::assertSame('php dapur pasang', $isi->perintah);
 
-        // Sesudah dipasang, kartu tidak tampil lagi.
+        // Sesudah dipasang, pemberitahuan hilang.
         $p = ($this->pemasang($db))();
         $p->jalankan($p->rencana());
         self::assertNull($this->isi('admin_super', $this->pemasang($db)));
@@ -73,6 +74,6 @@ final class KartuDatabaseTest extends TestCase
             throw new RuntimeException('Modul uang membutuhkan modul user.');
         });
 
-        self::assertSame('Modul uang membutuhkan modul user.', $isi['data']['galat'] ?? null);
+        self::assertStringContainsString('Modul uang membutuhkan modul user.', (string) $isi?->pesan);
     }
 }
