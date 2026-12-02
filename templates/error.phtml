@@ -76,10 +76,10 @@ $alamat = $this->url('dashboard.error');
         </h2>
         <div id="error-<?= (int) $i ?>" class="accordion-collapse collapse<?= $this->kode !== null ? ' show' : '' ?>" data-bs-parent="#daftarError">
             <div class="accordion-body">
-                <p class="mb-1"><strong><?= $this->escapeHtml((string) ($e['kelas'] ?? '')) ?></strong>: <?= $this->escapeHtml((string) ($e['pesan'] ?? '')) ?></p>
-                <p class="small text-body-secondary mb-2"><?= $this->escapeHtml((string) ($e['metode'] ?? '')) ?> · <?= $this->escapeHtml((string) ($e['file'] ?? '')) ?>:<?= (int) ($e['baris'] ?? 0) ?></p>
+                <p class="mb-1 text-break"><strong><?= $this->escapeHtml((string) ($e['kelas'] ?? '')) ?></strong>: <?= $this->escapeHtml((string) ($e['pesan'] ?? '')) ?></p>
+                <p class="small text-body-secondary mb-2 text-break"><?= $this->escapeHtml((string) ($e['metode'] ?? '')) ?> · <?= $this->escapeHtml((string) ($e['file'] ?? '')) ?>:<?= (int) ($e['baris'] ?? 0) ?></p>
 <?php foreach ($e['sebelumnya'] ?? [] as $p) : ?>
-                <p class="small mb-1">Penyebab: <strong><?= $this->escapeHtml((string) ($p['kelas'] ?? '')) ?></strong>: <?= $this->escapeHtml((string) ($p['pesan'] ?? '')) ?> <span class="text-body-secondary">(<?= $this->escapeHtml((string) ($p['file'] ?? '')) ?>:<?= (int) ($p['baris'] ?? 0) ?>)</span></p>
+                <p class="small mb-1 text-break">Penyebab: <strong><?= $this->escapeHtml((string) ($p['kelas'] ?? '')) ?></strong>: <?= $this->escapeHtml((string) ($p['pesan'] ?? '')) ?> <span class="text-body-secondary">(<?= $this->escapeHtml((string) ($p['file'] ?? '')) ?>:<?= (int) ($p['baris'] ?? 0) ?>)</span></p>
 <?php endforeach ?>
 <?php if (($e['jejak'] ?? []) !== []) : ?>
                 <!-- Baris baru ditulis lewat "\n": PHP membuang baris baru yang tepat sesudah tanda penutup ?> -->
