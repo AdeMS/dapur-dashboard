@@ -25,6 +25,15 @@ final class Beranda
 {
     public const TEMPLATE = 'dashboard::beranda';
 
+    /** Atribut request berisi nilai salinan kartu berganda (mis. kode akun) saat kartu itu dirender. */
+    public const ATRIBUT_NILAI = 'dashboard.kartu.nilai';
+
+    /** Nilai salinan kartu berganda yang sah. */
+    public const POLA_NILAI = '/^[A-Za-z0-9_-]{1,40}$/';
+
+    /** Susunan disimpan bersambung di beberapa kunci pengaturan (nilai satu kunci paling panjang 255 byte). */
+    private const BAGIAN_SIMPANAN = 6;
+
     public function __construct(
         private readonly Pengaturan $pengaturan,
         private readonly ContainerInterface $container,
@@ -43,9 +52,10 @@ final class Beranda
     }
 
     /**
-     * Kartu yang boleh dilihat user ini, menurut susunan pilihannya.
+     * Kartu yang boleh dilihat user ini, menurut susunan pilihannya. Salinan kartu berganda ("<nama>:<nilai>") hanya ada
+     * bila ditambahkan user; kartu biasa yang belum ada di pilihan ditaruh di akhir menurut bawaannya.
      *
-     * @return list<array{nama: string, judul: string, kelas: string, lebar: string, urutan: int, peran: ?string, bawaan: bool, ikon: string, tampil: bool}>
+     * @return list<array{nama: string, dasar: string, nilai: ?string, judul: string, kelas: string, lebar: string, urutan: int, peran: ?string, bawaan: bool, ikon: string, maks: int, tampil: bool}>
      */
     public function susunan(int $userId, mixed $peran): array
     {
@@ -56,15 +66,30 @@ final class Beranda
             }
         }
 
-        $hasil = [];
+        $hasil  = [];
+        $dipakai = [];
+        $jumlah = [];
         foreach (self::uraikan($this->simpanan($userId)) as $nama => $tampil) {
-            if (isset($boleh[$nama])) {
-                $hasil[] = $boleh[$nama] + ['tampil' => $tampil];
-                unset($boleh[$nama]);
+            [$dasar, $nilai] = self::pisah($nama);
+            $k = $boleh[$dasar] ?? null;
+            if ($k === null || isset($dipakai[$nama])) {
+                continue;
             }
+            if ($k['maks'] > 0) {
+                if ($nilai === null || ($jumlah[$dasar] ?? 0) >= $k['maks']) {
+                    continue;
+                }
+                $jumlah[$dasar] = ($jumlah[$dasar] ?? 0) + 1;
+            } elseif ($nilai !== null) {
+                continue;
+            }
+            $dipakai[$nama] = true;
+            $hasil[] = ['nama' => $nama, 'dasar' => $dasar, 'nilai' => $nilai] + $k + ['tampil' => $tampil];
         }
         foreach ($boleh as $k) {
-            $hasil[] = $k + ['tampil' => $k['bawaan']];
+            if ($k['maks'] === 0 && ! isset($dipakai[$k['nama']])) {
+                $hasil[] = ['dasar' => $k['nama'], 'nilai' => null] + $k + ['tampil' => $k['bawaan']];
+            }
         }
 
         return $hasil;
@@ -81,8 +106,8 @@ final class Beranda
     }
 
     /**
-     * Simpan susunan: daftar nama kartu menurut urutan, dengan awalan '-' untuk yang disembunyikan. Nama yang tidak
-     * dikenal dibuang. Null = kembalikan susunan bawaan.
+     * Simpan susunan: daftar nama kartu menurut urutan, dengan awalan '-' untuk yang disembunyikan; salinan kartu
+     * berganda bernama "<nama>:<nilai>". Nama yang tidak dikenal dibuang. Null = kembalikan susunan bawaan.
      *
      * @param list<string>|null $susunan
      */
@@ -91,30 +116,52 @@ final class Beranda
         if ($this->pengaturanUser === null) {
             return;
         }
+        $bagianLama = $this->kunciSimpanan();
         if ($susunan === null) {
-            $this->pengaturanUser->hapus($userId, $this->kunci());
+            foreach ($bagianLama as $kunci) {
+                $this->pengaturanUser->hapus($userId, $kunci);
+            }
 
             return;
         }
 
-        $dikenal = array_column($this->pengaturan->kartu, 'nama', 'nama');
+        $dikenal = array_column($this->pengaturan->kartu, null, 'nama');
         $bagian  = [];
+        $jumlah  = [];
         foreach ($susunan as $s) {
             $nama = ltrim($s, '-');
-            if (isset($dikenal[$nama]) && ! isset($bagian[$nama])) {
-                $bagian[$nama] = (str_starts_with($s, '-') ? '-' : '') . $nama;
+            [$dasar, $nilai] = self::pisah($nama);
+            $k = $dikenal[$dasar] ?? null;
+            if ($k === null || isset($bagian[$nama]) || ($k['maks'] > 0) !== ($nilai !== null)) {
+                continue;
             }
+            if ($k['maks'] > 0) {
+                if (($jumlah[$dasar] ?? 0) >= $k['maks']) {
+                    continue;
+                }
+                $jumlah[$dasar] = ($jumlah[$dasar] ?? 0) + 1;
+            }
+            $bagian[$nama] = (str_starts_with($s, '-') ? '-' : '') . $nama;
         }
 
-        // Nilai pengaturan paling panjang 255 byte: kartu yang tidak muat kembali mengikuti bawaannya.
-        $nilai = '';
+        // Dipotong di batas koma ke beberapa kunci, masing-masing paling panjang 255 byte.
+        $potong = [''];
         foreach ($bagian as $b) {
-            if (strlen($nilai) + strlen($b) + 1 > 255) {
-                break;
+            $akhir = count($potong) - 1;
+            if (strlen($potong[$akhir]) + strlen($b) + 1 > 255) {
+                if (count($potong) >= self::BAGIAN_SIMPANAN) {
+                    break;
+                }
+                $potong[] = '';
+                $akhir++;
             }
-            $nilai .= ($nilai === '' ? '' : ',') . $b;
+            $potong[$akhir] .= ($potong[$akhir] === '' ? '' : ',') . $b;
         }
-        $this->pengaturanUser->simpan($userId, $this->kunci(), $nilai);
+        foreach ($bagianLama as $i => $kunci) {
+            isset($potong[$i])
+                ? $this->pengaturanUser->simpan($userId, $kunci, $potong[$i])
+                : $this->pengaturanUser->hapus($userId, $kunci);
+        }
     }
 
     /** HTML kartu-kartu beranda untuk user yang sedang masuk, beserta tombol dan mode "Atur beranda". */
@@ -125,8 +172,22 @@ final class Beranda
             return '';
         }
 
+        $peran = $request->getAttribute(WajibMasukMiddleware::ATRIBUT_PERAN);
+        // Kartu berganda yang boleh ditambahkan, dengan pilihannya (nilai => label).
+        $ganda = [];
+        foreach ($this->pengaturan->kartu as $k) {
+            if ($k['maks'] > 0 && Pengaturan::boleh($k['peran'], $peran)) {
+                $ganda[$k['nama']] = $k + ['pilihan' => $this->pilihan($k, $request)];
+            }
+        }
+
         $kartu = [];
-        foreach ($this->susunan($user->id, $request->getAttribute(WajibMasukMiddleware::ATRIBUT_PERAN)) as $k) {
+        foreach ($this->susunan($user->id, $peran) as $k) {
+            if ($k['nilai'] !== null) {
+                $label      = $ganda[$k['dasar']]['pilihan'][$k['nilai']] ?? 'tidak ditemukan';
+                // Nama pilihan lebih dulu, agar tetap terbaca bila judul terpotong di layar sempit.
+                $k['judul'] = $label . ' · ' . $k['judul'];
+            }
             $k['html'] = $k['tampil'] ? $this->isi($k, $request) : null;
             // Kartu yang tampil tetapi tidak punya isi untuk saat ini (null) tidak diberi kolom, kecuali di mode atur.
             $kartu[] = $k;
@@ -138,7 +199,8 @@ final class Beranda
             'layout'        => false,
             'pemberitahuan' => $this->pemberitahuan($request),
             'kartu'         => $kartu,
-            'bisaDiatur' => $this->bisaDiatur() && $kartu !== [],
+            'ganda'         => array_values($ganda),
+            'bisaDiatur' => $this->bisaDiatur() && ($kartu !== [] || $ganda !== []),
             'alamatAtur' => $this->alamatAtur,
             'alamatKartu' => $this->alamatKartu,
             'tokenCsrf'  => $sesi instanceof Sesi ? (new TokenCsrf($sesi))->token() : '',
@@ -185,22 +247,49 @@ final class Beranda
     public function kartuHtml(ServerRequestInterface $request, string $nama): ?string
     {
         $peran = $request->getAttribute(WajibMasukMiddleware::ATRIBUT_PERAN);
+        [$dasar, $nilai] = self::pisah($nama);
         foreach ($this->pengaturan->kartu as $k) {
-            if ($k['nama'] === $nama && Pengaturan::boleh($k['peran'], $peran)) {
-                return $this->isi($k, $request);
+            if ($k['nama'] === $dasar && Pengaturan::boleh($k['peran'], $peran) && ($k['maks'] > 0) === ($nilai !== null)) {
+                return $this->isi(['nama' => $nama, 'nilai' => $nilai] + $k, $request);
             }
         }
 
         return null;
     }
 
-    /** @param array{nama: string, judul: string, kelas: string} $k */
+    /**
+     * Pilihan kartu berganda untuk user ini (nilai => label); kosong bila layanannya gagal.
+     *
+     * @param array{nama: string, kelas: string} $k
+     * @return array<string, string>
+     */
+    private function pilihan(array $k, ServerRequestInterface $request): array
+    {
+        try {
+            $kartu = $this->container->get($k['kelas']);
+            if (! $kartu instanceof KartuBerganda) {
+                throw new \RuntimeException("Layanan {$k['kelas']} bukan KartuBerganda.");
+            }
+
+            return array_filter($kartu->pilihan($request), static fn (mixed $label, mixed $nilai): bool => is_string($label)
+                && preg_match(self::POLA_NILAI, (string) $nilai) === 1, ARRAY_FILTER_USE_BOTH);
+        } catch (Throwable $e) {
+            error_log("dapur-dashboard: pilihan kartu beranda {$k['nama']} gagal: " . $e->getMessage());
+
+            return [];
+        }
+    }
+
+    /** @param array{nama: string, judul: string, kelas: string, nilai?: ?string} $k */
     private function isi(array $k, ServerRequestInterface $request): ?string
     {
         try {
             $kartu = $this->container->get($k['kelas']);
             if (! $kartu instanceof KartuBeranda) {
                 throw new \RuntimeException("Layanan {$k['kelas']} bukan KartuBeranda.");
+            }
+            if (($k['nilai'] ?? null) !== null) {
+                $request = $request->withAttribute(self::ATRIBUT_NILAI, $k['nilai']);
             }
             $isi = $kartu->isi($request);
             if ($isi === null) {
@@ -221,10 +310,45 @@ final class Beranda
     private function simpanan(int $userId): string
     {
         try {
-            return $this->bisaDiatur() ? (string) $this->pengaturanUser?->ambil($userId, $this->kunci()) : '';
+            if (! $this->bisaDiatur()) {
+                return '';
+            }
+            $nilai = [];
+            foreach ($this->kunciSimpanan() as $kunci) {
+                $bagian = $this->pengaturanUser?->ambil($userId, $kunci);
+                if ($bagian === null) {
+                    break;
+                }
+                $nilai[] = $bagian;
+            }
+
+            return implode(',', $nilai);
         } catch (Throwable) {
             return '';
         }
+    }
+
+    /** Kunci pengaturan susunan: kunci() lalu kunci().2, .3, ... @return list<string> */
+    private function kunciSimpanan(): array
+    {
+        $kunci = [$this->kunci()];
+        for ($i = 2; $i <= self::BAGIAN_SIMPANAN; $i++) {
+            $kunci[] = $this->kunci() . '.' . $i;
+        }
+
+        return $kunci;
+    }
+
+    /** "uang.akun_ringkas:KODE" => ['uang.akun_ringkas', 'KODE']; nama biasa => [nama, null]. @return array{0: string, 1: ?string} */
+    public static function pisah(string $nama): array
+    {
+        $titik = strpos($nama, ':');
+        if ($titik === false) {
+            return [$nama, null];
+        }
+        $nilai = substr($nama, $titik + 1);
+
+        return [substr($nama, 0, $titik), preg_match(self::POLA_NILAI, $nilai) === 1 ? $nilai : null];
     }
 
     /** "a,-b,c" => ['a' => true, 'b' => false, 'c' => true]. @return array<string, bool> */
