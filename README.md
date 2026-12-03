@@ -220,8 +220,15 @@ Kelasnya menerapkan `AdeMS\Dapur\Dashboard\Beranda\KartuBeranda`: method `isi($r
 (misalnya tidak ada yang perlu diberitahukan). Template kartu merender kotaknya sendiri, biasanya
 `<div class="card h-100">`. Kartu yang gagal hanya menampilkan pesan kecil dan galatnya tercatat; beranda tetap tampil.
 
+**Kartu berganda.** Kartu yang menerapkan `AdeMS\Dapur\Dashboard\Beranda\KartuBerganda` dan didaftarkan dengan
+`'ganda' => <jumlah paling banyak>` bisa ditambahkan user lebih dari sekali lewat **Atur beranda** (tombol Tambah),
+masing-masing dengan satu pilihan dari method `pilihan($request)` (nilai => label, mis. kode akun => nama akun).
+Salinannya bernama `<nama>:<nilai>`, dan saat dirender nilainya ada di atribut request `Beranda::ATRIBUT_NILAI`.
+Kartu berganda tidak tampil sebelum ditambahkan. Susunan beranda disimpan bersambung di beberapa kunci pengaturan user,
+jadi tidak terbatas 255 byte.
+
 Kartu bisa memuat ulang dirinya sendiri tanpa memuat ulang halaman, misalnya untuk pemilih bulan di kartu itu: beri
-tautan di dalam kartu atribut `data-kartu-muat`. Query tautan itu dikirim ke `GET /beranda/kartu?nama=<kartu>&...`
+tautan atau form GET di dalam kartu atribut `data-kartu-muat`. Query tautan itu dikirim ke `GET /beranda/kartu?nama=<kartu>&...`
 (rute `dashboard.beranda.kartu`), dan isi kartu diganti hasilnya; sesudahnya dikirim event `dapur:kartu-dimuat` di
 `document`. Tanpa JavaScript tautan itu membuka halaman seperti biasa.
 
