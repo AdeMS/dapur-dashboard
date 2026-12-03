@@ -106,6 +106,7 @@ final class ConfigProvider
                     Handler\PesanErrorHandler::class,
                     Handler\RingkasanHandler::class,
                     Handler\BerandaAturHandler::class,
+                    Handler\BerandaKartuHandler::class,
                     Beranda\Beranda::class,
                     Beranda\PemberitahuanDatabase::class,
                     Handler\WebsiteHandler::class,
