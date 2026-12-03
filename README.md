@@ -220,6 +220,11 @@ Kelasnya menerapkan `AdeMS\Dapur\Dashboard\Beranda\KartuBeranda`: method `isi($r
 (misalnya tidak ada yang perlu diberitahukan). Template kartu merender kotaknya sendiri, biasanya
 `<div class="card h-100">`. Kartu yang gagal hanya menampilkan pesan kecil dan galatnya tercatat; beranda tetap tampil.
 
+Kartu bisa memuat ulang dirinya sendiri tanpa memuat ulang halaman, misalnya untuk pemilih bulan di kartu itu: beri
+tautan di dalam kartu atribut `data-kartu-muat`. Query tautan itu dikirim ke `GET /beranda/kartu?nama=<kartu>&...`
+(rute `dashboard.beranda.kartu`), dan isi kartu diganti hasilnya; sesudahnya dikirim event `dapur:kartu-dimuat` di
+`document`. Tanpa JavaScript tautan itu membuka halaman seperti biasa.
+
 Halaman modul yang menjadi beranda menampilkan kartu dengan layanan `Beranda`:
 `$container->get(Beranda::class)->render($request)` menghasilkan HTML kartu-kartu itu.
 
