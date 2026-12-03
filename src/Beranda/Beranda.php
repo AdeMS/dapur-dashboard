@@ -32,6 +32,7 @@ final class Beranda
         private readonly ?PengaturanUser $pengaturanUser,
         private readonly string $lingkup,
         private readonly string $alamatAtur,
+        private readonly string $alamatKartu = '',
     ) {
     }
 
@@ -139,6 +140,7 @@ final class Beranda
             'kartu'         => $kartu,
             'bisaDiatur' => $this->bisaDiatur() && $kartu !== [],
             'alamatAtur' => $this->alamatAtur,
+            'alamatKartu' => $this->alamatKartu,
             'tokenCsrf'  => $sesi instanceof Sesi ? (new TokenCsrf($sesi))->token() : '',
             'fieldCsrf'  => TokenCsrf::FIELD,
         ]);
@@ -174,6 +176,22 @@ final class Beranda
         }
 
         return $hasil;
+    }
+
+    /**
+     * HTML satu kartu untuk user ini (mis. sesudah memilih bulan lain di kartu itu), atau null bila kartu tidak dikenal,
+     * tidak boleh dilihat perannya, atau tidak punya isi saat ini. Query request diteruskan ke kartu.
+     */
+    public function kartuHtml(ServerRequestInterface $request, string $nama): ?string
+    {
+        $peran = $request->getAttribute(WajibMasukMiddleware::ATRIBUT_PERAN);
+        foreach ($this->pengaturan->kartu as $k) {
+            if ($k['nama'] === $nama && Pengaturan::boleh($k['peran'], $peran)) {
+                return $this->isi($k, $request);
+            }
+        }
+
+        return null;
     }
 
     /** @param array{nama: string, judul: string, kelas: string} $k */
