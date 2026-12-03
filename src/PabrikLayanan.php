@@ -14,6 +14,7 @@ use AdeMS\Dapur\Dashboard\Beranda\Beranda;
 use AdeMS\Dapur\Dashboard\Beranda\PemberitahuanDatabase;
 use AdeMS\Dapur\Dashboard\Handler\AsetHandler;
 use AdeMS\Dapur\Dashboard\Handler\BerandaAturHandler;
+use AdeMS\Dapur\Dashboard\Handler\BerandaKartuHandler;
 use AdeMS\Dapur\Dashboard\Handler\PesanErrorHandler;
 use AdeMS\Dapur\Dashboard\Handler\RingkasanHandler;
 use AdeMS\Dapur\Dashboard\Handler\WebsiteHandler;
@@ -85,8 +86,10 @@ final class PabrikLayanan
                 $c->has(PengaturanMilikUser::class) ? $c->get(PengaturanMilikUser::class) : null,
                 Konteks::lingkup(),
                 $c->get(Pengaturan::class)->rute(Pengaturan::ALAMAT_ATUR_BERANDA),
+                $c->get(Pengaturan::class)->rute(Pengaturan::ALAMAT_KARTU_BERANDA),
             ),
             BerandaAturHandler::class => new BerandaAturHandler($c->get(Beranda::class)),
+            BerandaKartuHandler::class => new BerandaKartuHandler($c->get(Beranda::class)),
             PemberitahuanDatabase::class => new PemberitahuanDatabase(
                 static fn (): Pemasang => PabrikPemasang::dariContainer($c),
                 'php dapur pasang' . (Konteks::websiteAktif() === null ? '' : ' --website=' . Konteks::websiteAktif()),
