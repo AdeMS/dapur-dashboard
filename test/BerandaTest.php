@@ -6,6 +6,7 @@ namespace AdeMS\Dapur\Dashboard\Test;
 
 use AdeMS\Dapur\Dashboard\Beranda\Beranda;
 use AdeMS\Dapur\Dashboard\Beranda\KartuBeranda;
+use AdeMS\Dapur\Dashboard\Beranda\KartuBerganda;
 use AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan;
 use AdeMS\Dapur\Dashboard\Beranda\PemberitahuanBeranda;
 use AdeMS\Dapur\Dashboard\Pengaturan;
@@ -202,6 +203,60 @@ final class BerandaTest extends TestCase
         self::assertNull($b->kartuHtml($request, 'a.dua'), 'tanpa isi');
         self::assertNull($b->kartuHtml($request, 'a.admin'), 'peran tidak boleh');
         self::assertNull($b->kartuHtml($request, 'tidak.ada'));
+    }
+
+    public function testKartuBerganda(): void
+    {
+        $ganda = new class implements KartuBerganda {
+            public function isi(ServerRequestInterface $request): ?array
+            {
+                $nilai = $request->getAttribute(Beranda::ATRIBUT_NILAI);
+
+                return $nilai === null ? null : ['template' => 'x::akun', 'data' => ['akun' => $nilai]];
+            }
+
+            public function pilihan(ServerRequestInterface $request): array
+            {
+                $p = [];
+                for ($i = 1; $i <= 12; $i++) {
+                    $p["Kode{$i}AbcdefghijklmnopQ"] = "Akun {$i}";
+                }
+
+                return $p + ['tidak sah!' => 'X'];
+            }
+        };
+        $b = $this->beranda([
+            ...self::KARTU,
+            ['nama' => 'a.akun', 'judul' => 'Ringkasan Akun', 'kelas' => 'G', 'ganda' => 10],
+        ], ['K1' => self::kartu(['template' => 'x::satu', 'data' => []]), 'K2' => self::kartu(null), 'G' => $ganda]);
+
+        // Belum ditambahkan: tidak ada salinan.
+        self::assertNotContains('a.akun', array_column($b->susunan(1, 'anggota'), 'dasar'));
+
+        // Simpan 12 salinan + satu nilai tidak sah + kartu biasa: hanya 10 salinan; susunan bersambung lebih dari 255 byte.
+        $salinan = array_map(static fn (int $i): string => "a.akun:Kode{$i}AbcdefghijklmnopQ", range(1, 12));
+        $b->simpan(1, ['a.satu', ...$salinan, 'a.akun:tidak sah!', 'a.akun', '-a.dua']);
+        self::assertNotNull($this->pu->ambil(1, 'dashboard.beranda.tes.contoh.2'), 'disimpan bersambung');
+        $susunan = $b->susunan(1, 'anggota');
+        self::assertSame(['a.satu', ...array_slice($salinan, 0, 10), 'a.dua', 'a.pilihan'], array_column($susunan, 'nama'));
+        self::assertSame('Kode3AbcdefghijklmnopQ', $susunan[3]['nilai']);
+
+        $request = (new ServerRequest())
+            ->withAttribute(User::class, new User(1, 'a@contoh.com', 'A', '', true))
+            ->withAttribute(WajibMasukMiddleware::ATRIBUT_PERAN, 'anggota');
+        $b->render($request);
+        $kartu = array_column($this->dirender[Beranda::TEMPLATE]['kartu'], null, 'nama');
+        self::assertSame('Akun 2 · Ringkasan Akun', $kartu[$salinan[1]]['judul']);
+        self::assertSame('Kode10AbcdefghijklmnopQ', $this->dirender['x::akun']['akun'] ?? null, 'salinan terakhir yang dirender menerima nilainya');
+        self::assertSame(12, count($this->dirender[Beranda::TEMPLATE]['ganda'][0]['pilihan']), 'nilai tidak sah dibuang');
+
+        // Satu salinan dimuat ulang; nama dasar tanpa nilai tidak dikenal.
+        self::assertSame('[x::akun]', $b->kartuHtml($request, $salinan[0]));
+        self::assertNull($b->kartuHtml($request, 'a.akun'));
+
+        // Kembali ke bawaan menghapus semua bagian simpanan.
+        $b->simpan(1, null);
+        self::assertNull($this->pu->ambil(1, 'dashboard.beranda.tes.contoh.2'));
     }
 
     public function testUraikan(): void
