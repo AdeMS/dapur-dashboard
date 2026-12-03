@@ -188,6 +188,22 @@ final class BerandaTest extends TestCase
         self::assertSame('Khusus super', $super[0]);
     }
 
+    public function testSatuKartuBisaDimuatUlang(): void
+    {
+        $b = $this->beranda(self::KARTU, [
+            'K1' => self::kartu(['template' => 'x::satu', 'data' => ['n' => 1]]),
+            'K2' => self::kartu(null),
+        ]);
+        $request = (new ServerRequest())
+            ->withAttribute(User::class, new User(1, 'a@contoh.com', 'A', '', true))
+            ->withAttribute(WajibMasukMiddleware::ATRIBUT_PERAN, 'anggota');
+
+        self::assertSame('[x::satu]', $b->kartuHtml($request, 'a.satu'));
+        self::assertNull($b->kartuHtml($request, 'a.dua'), 'tanpa isi');
+        self::assertNull($b->kartuHtml($request, 'a.admin'), 'peran tidak boleh');
+        self::assertNull($b->kartuHtml($request, 'tidak.ada'));
+    }
+
     public function testUraikan(): void
     {
         self::assertSame(['a.b' => true, 'c.d' => false], Beranda::uraikan(' a.b , -c.d,, a.b'));
