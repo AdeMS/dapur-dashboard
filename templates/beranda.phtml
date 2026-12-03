@@ -5,6 +5,7 @@
  *
  * @var list<\AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan> $pemberitahuan
  * @var list<array{nama: string, judul: string, lebar: string, ikon: string, tampil: bool, html: ?string}> $kartu
+ * @var list<array{nama: string, judul: string, ikon: string, lebar: string, maks: int, pilihan: array<string, string>}> $ganda kartu berganda yang bisa ditambahkan
  * @var bool $bisaDiatur
  * @var string $alamatAtur
  * @var string $alamatKartu alamat satu kartu (GET ?nama=...), untuk tautan [data-kartu-muat] di dalam kartu
@@ -37,6 +38,9 @@
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-secondary dapur-kartu-naik" aria-label="Pindah ke atas"><i class="bi bi-arrow-up"></i></button>
                 <button type="button" class="btn btn-sm btn-outline-secondary dapur-kartu-turun" aria-label="Pindah ke bawah"><i class="bi bi-arrow-down"></i></button>
+<?php if (($k['nilai'] ?? null) !== null) : ?>
+                <button type="button" class="btn btn-sm btn-outline-danger dapur-kartu-hapus" aria-label="Hapus kartu ini"><i class="bi bi-x-lg"></i></button>
+<?php endif ?>
             </div>
 <?php if (! $kosong) : ?>
             <div class="dapur-kartu-isi h-100"><?= $k['html'] ?></div>
@@ -44,6 +48,21 @@
         </div>
 <?php endforeach ?>
     </div>
+<?php foreach (($this->bisaDiatur ? ($this->ganda ?? []) : []) as $g) : ?>
+    <div class="dapur-beranda-tambah card card-body py-2 px-3 mt-2" data-dasar="<?= $this->escapeHtmlAttr($g['nama']) ?>" data-judul="<?= $this->escapeHtmlAttr($g['judul']) ?>" data-ikon="<?= $this->escapeHtmlAttr($g['ikon']) ?>" data-lebar="<?= $this->escapeHtmlAttr($g['lebar']) ?>" data-maks="<?= (int) $g['maks'] ?>">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small fw-semibold me-auto"><i class="bi bi-plus-circle me-1"></i>Tambah <?= $this->escapeHtml($g['judul']) ?> <span class="text-body-secondary fw-normal dapur-tambah-hitung"></span></span>
+            <div class="input-group input-group-sm" style="max-width: 22rem">
+                <select class="form-select dapur-tambah-pilih" aria-label="Pilih untuk <?= $this->escapeHtmlAttr($g['judul']) ?>">
+<?php foreach ($g['pilihan'] as $nilai => $label) : ?>
+                    <option value="<?= $this->escapeHtmlAttr((string) $nilai) ?>"><?= $this->escapeHtml($label) ?></option>
+<?php endforeach ?>
+                </select>
+                <button type="button" class="btn btn-outline-primary dapur-tambah-ok">Tambah</button>
+            </div>
+        </div>
+    </div>
+<?php endforeach ?>
 </div>
 <?php if ($this->bisaDiatur) : ?>
 <style>
@@ -56,6 +75,7 @@
     .dapur-beranda.sedang-atur .dapur-kartu[data-tampil="0"] .dapur-kartu-atur { opacity: .6; }
     .dapur-beranda.sedang-atur .dapur-kartu-mulai { display: none; }
     .dapur-beranda:not(.sedang-atur) .dapur-kartu[data-tampil="0"] { display: none; }
+    .dapur-beranda:not(.sedang-atur) .dapur-beranda-tambah { display: none; }
 </style>
 <script>
 (() => {
@@ -94,6 +114,58 @@
             s.closest('.dapur-kartu').dataset.tampil = s.checked ? '1' : '0';
         }
     });
+    // Kartu berganda: tambah salinan (baris pengatur baru, isinya tampil sesudah Simpan) dan hapus salinan.
+    const segarkanTambah = () => akar.querySelectorAll('.dapur-beranda-tambah').forEach((t) => {
+        const dasar = t.dataset.dasar;
+        const ada = [...wadah.querySelectorAll('.dapur-kartu')].map((k) => k.dataset.kartu).filter((n) => n.startsWith(dasar + ':'));
+        const pilih = t.querySelector('.dapur-tambah-pilih');
+        [...pilih.options].forEach((o) => { o.disabled = ada.includes(dasar + ':' + o.value); });
+        const sisa = [...pilih.options].find((o) => !o.disabled);
+        if (sisa && pilih.selectedOptions[0]?.disabled) {
+            pilih.value = sisa.value;
+        }
+        const penuh = ada.length >= Number(t.dataset.maks) || !sisa;
+        pilih.disabled = penuh;
+        t.querySelector('.dapur-tambah-ok').disabled = penuh;
+        t.querySelector('.dapur-tambah-hitung').textContent = `(${ada.length} dari ${t.dataset.maks})`;
+    });
+    akar.addEventListener('click', (e) => {
+        const ok = e.target.closest('.dapur-tambah-ok');
+        if (ok) {
+            const t = ok.closest('.dapur-beranda-tambah');
+            const o = t.querySelector('.dapur-tambah-pilih').selectedOptions[0];
+            if (!o || o.disabled) {
+                return;
+            }
+            const k = document.createElement('div');
+            k.className = (t.dataset.lebar === 'penuh' ? 'col-12' : 'col-12 col-lg-6') + ' dapur-kartu';
+            k.dataset.kartu = t.dataset.dasar + ':' + o.value;
+            k.dataset.tampil = '1';
+            const bar = document.createElement('div');
+            bar.className = 'dapur-kartu-atur card card-body py-2 px-3 mb-2 flex-row align-items-center gap-2';
+            const ikon = document.createElement('i');
+            ikon.className = 'bi bi-' + t.dataset.ikon;
+            const judul = document.createElement('span');
+            judul.className = 'fw-semibold me-auto text-truncate';
+            judul.textContent = o.textContent + ' · ' + t.dataset.judul;
+            bar.append(ikon, judul);
+            bar.insertAdjacentHTML('beforeend', '<span class="badge text-bg-secondary fw-normal">baru</span>'
+                + '<button type="button" class="btn btn-sm btn-outline-secondary dapur-kartu-naik" aria-label="Pindah ke atas"><i class="bi bi-arrow-up"></i></button>'
+                + '<button type="button" class="btn btn-sm btn-outline-secondary dapur-kartu-turun" aria-label="Pindah ke bawah"><i class="bi bi-arrow-down"></i></button>'
+                + '<button type="button" class="btn btn-sm btn-outline-danger dapur-kartu-hapus" aria-label="Hapus kartu ini"><i class="bi bi-x-lg"></i></button>');
+            k.append(bar);
+            wadah.append(k);
+            segarkanTambah();
+            k.scrollIntoView({ block: 'nearest' });
+            return;
+        }
+        const hapus = e.target.closest('.dapur-kartu-hapus');
+        if (hapus) {
+            hapus.closest('.dapur-kartu').remove();
+            segarkanTambah();
+        }
+    });
+    segarkanTambah();
     wadah.addEventListener('click', (e) => {
         const naik = e.target.closest('.dapur-kartu-naik');
         const turun = e.target.closest('.dapur-kartu-turun');
@@ -113,22 +185,15 @@
 <?php endif ?>
 <script>
 (() => {
-    // Tautan [data-kartu-muat] di dalam kartu (mis. pemilih bulan) memuat ulang kartu itu saja: query tautannya dikirim ke
-    // alamat kartu, lalu isi kartu diganti. Tanpa JavaScript, tautan membuka halaman seperti biasa.
+    // Tautan atau form GET [data-kartu-muat] di dalam kartu (mis. pemilih bulan, rentang) memuat ulang kartu itu saja: query
+    // dikirim ke alamat kartu, lalu isi kartu diganti. Tanpa JavaScript, tautan dan form bekerja seperti biasa.
     if (window.dapurKartuMuat) {
         return;
     }
     window.dapurKartuMuat = true;
-    document.addEventListener('click', async (e) => {
-        const a = e.target instanceof Element ? e.target.closest('a[data-kartu-muat]') : null;
-        const kartu = a?.closest('.dapur-kartu');
-        const akar = a?.closest('.dapur-beranda');
-        if (!kartu || !akar?.dataset.alamatKartu || e.ctrlKey || e.metaKey || e.shiftKey) {
-            return;
-        }
-        e.preventDefault();
+    // Muat ulang satu kartu dengan query q; bila gagal, buka alamat cadangan seperti biasa.
+    const muat = async (kartu, akar, q, cadangan) => {
         const isi = kartu.querySelector('.dapur-kartu-isi');
-        const q = new URL(a.href, location.href).searchParams;
         q.set('nama', kartu.dataset.kartu);
         isi.style.opacity = '.5';
         try {
@@ -139,10 +204,38 @@
             isi.innerHTML = await r.text();
             document.dispatchEvent(new CustomEvent('dapur:kartu-dimuat', { detail: { kartu: isi } }));
         } catch (err) {
-            location.href = a.href;
+            location.href = cadangan;
         } finally {
             isi.style.opacity = '';
         }
+    };
+    const sasaran = (el) => {
+        const kartu = el?.closest('.dapur-kartu');
+        const akar = el?.closest('.dapur-beranda');
+
+        return kartu && akar?.dataset.alamatKartu && kartu.querySelector('.dapur-kartu-isi') ? [kartu, akar] : null;
+    };
+    document.addEventListener('click', (e) => {
+        const a = e.target instanceof Element ? e.target.closest('a[data-kartu-muat]') : null;
+        const s = sasaran(a);
+        if (!s || e.ctrlKey || e.metaKey || e.shiftKey) {
+            return;
+        }
+        e.preventDefault();
+        muat(s[0], s[1], new URL(a.href, location.href).searchParams, a.href);
+    });
+    // Form GET [data-kartu-muat] (mis. rentang tanggal di kartu) juga memuat ulang kartunya saja.
+    document.addEventListener('submit', (e) => {
+        const f = e.target instanceof HTMLFormElement && e.target.matches('form[data-kartu-muat]') ? e.target : null;
+        const s = sasaran(f);
+        if (!s) {
+            return;
+        }
+        e.preventDefault();
+        const q = new URLSearchParams(new FormData(f));
+        const cadangan = new URL(f.action, location.href);
+        cadangan.search = q.toString();
+        muat(s[0], s[1], q, cadangan.href);
     });
 })();
 </script>
