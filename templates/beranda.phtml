@@ -7,11 +7,12 @@
  * @var list<array{nama: string, judul: string, lebar: string, ikon: string, tampil: bool, html: ?string}> $kartu
  * @var bool $bisaDiatur
  * @var string $alamatAtur
+ * @var string $alamatKartu alamat satu kartu (GET ?nama=...), untuk tautan [data-kartu-muat] di dalam kartu
  * @var string $tokenCsrf
  * @var string $fieldCsrf
  */
 ?>
-<div class="dapur-beranda" data-alamat="<?= $this->escapeHtmlAttr($this->alamatAtur) ?>" data-csrf-nama="<?= $this->escapeHtmlAttr($this->fieldCsrf) ?>" data-csrf="<?= $this->escapeHtmlAttr($this->tokenCsrf) ?>">
+<div class="dapur-beranda" data-alamat="<?= $this->escapeHtmlAttr($this->alamatAtur) ?>" data-alamat-kartu="<?= $this->escapeHtmlAttr($this->alamatKartu ?? '') ?>" data-csrf-nama="<?= $this->escapeHtmlAttr($this->fieldCsrf) ?>" data-csrf="<?= $this->escapeHtmlAttr($this->tokenCsrf) ?>">
 <?= $this->partial('dashboard::pemberitahuan', ['pemberitahuan' => $this->pemberitahuan ?? []]) ?>
 <?php if ($this->bisaDiatur) : ?>
     <div class="d-flex justify-content-end gap-2 mb-2">
@@ -110,3 +111,38 @@
 })();
 </script>
 <?php endif ?>
+<script>
+(() => {
+    // Tautan [data-kartu-muat] di dalam kartu (mis. pemilih bulan) memuat ulang kartu itu saja: query tautannya dikirim ke
+    // alamat kartu, lalu isi kartu diganti. Tanpa JavaScript, tautan membuka halaman seperti biasa.
+    if (window.dapurKartuMuat) {
+        return;
+    }
+    window.dapurKartuMuat = true;
+    document.addEventListener('click', async (e) => {
+        const a = e.target instanceof Element ? e.target.closest('a[data-kartu-muat]') : null;
+        const kartu = a?.closest('.dapur-kartu');
+        const akar = a?.closest('.dapur-beranda');
+        if (!kartu || !akar?.dataset.alamatKartu || e.ctrlKey || e.metaKey || e.shiftKey) {
+            return;
+        }
+        e.preventDefault();
+        const isi = kartu.querySelector('.dapur-kartu-isi');
+        const q = new URL(a.href, location.href).searchParams;
+        q.set('nama', kartu.dataset.kartu);
+        isi.style.opacity = '.5';
+        try {
+            const r = await fetch(akar.dataset.alamatKartu + '?' + q.toString(), { headers: { Accept: 'text/html' } });
+            if (!r.ok) {
+                throw new Error();
+            }
+            isi.innerHTML = await r.text();
+            document.dispatchEvent(new CustomEvent('dapur:kartu-dimuat', { detail: { kartu: isi } }));
+        } catch (err) {
+            location.href = a.href;
+        } finally {
+            isi.style.opacity = '';
+        }
+    });
+})();
+</script>
