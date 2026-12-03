@@ -6,6 +6,7 @@ namespace AdeMS\Dapur\Dashboard;
 
 use AdeMS\Dapur\Dashboard\Handler\AsetHandler;
 use AdeMS\Dapur\Dashboard\Handler\BerandaAturHandler;
+use AdeMS\Dapur\Dashboard\Handler\BerandaKartuHandler;
 use AdeMS\Dapur\Dashboard\Handler\PesanErrorHandler;
 use AdeMS\Dapur\Dashboard\Handler\RingkasanHandler;
 use AdeMS\Dapur\Dashboard\Handler\WebsiteHandler;
@@ -34,6 +35,7 @@ final class RuteDelegator
         // Ringkasan di beranda dashboard, atau di /ringkasan bila beranda dipakai halaman modul (mis. Uang AdeMS).
         $app->get($atur->beranda === null ? $atur->rute() : $atur->rute(Pengaturan::ALAMAT_RINGKASAN), [...$masuk, RingkasanHandler::class], 'dashboard.ringkasan');
         $app->post($atur->rute(Pengaturan::ALAMAT_ATUR_BERANDA), [...$masuk, BerandaAturHandler::class], 'dashboard.beranda.atur');
+        $app->get($atur->rute(Pengaturan::ALAMAT_KARTU_BERANDA), [...$masuk, BerandaKartuHandler::class], 'dashboard.beranda.kartu');
         $app->route($atur->rute('/profil'), [...$masuk, ConfigProvider::PROFIL], ['GET', 'POST'], 'dashboard.profil');
         $app->route($atur->rute('/pengaturan'), [...$masuk, ConfigProvider::PENGATURAN], ['GET', 'POST'], 'dashboard.pengaturan');
         $app->route($atur->rute('/user'), [...$masuk, ConfigProvider::KELOLA_USER], ['GET', 'POST'], 'dashboard.user');
