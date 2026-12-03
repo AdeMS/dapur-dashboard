@@ -204,10 +204,11 @@ final class Pengaturan
     /**
      * Satu kartu beranda: 'nama' (mis. 'uang.saldo', paling panjang 40), 'judul', 'kelas' (layanan KartuBeranda),
      * 'lebar' (penuh/setengah), 'urutan' (bawaan 100), 'peran' (syarat seperti menu), 'bawaan' (tampil bila akun belum
-     * mengatur beranda; bawaan true), 'ikon' (Bootstrap Icons, untuk mode atur).
+     * mengatur beranda; bawaan true), 'ikon' (Bootstrap Icons, untuk mode atur), 'ganda' (kartu berganda: jumlah salinan
+     * paling banyak, lihat KartuBerganda).
      *
      * @param array<mixed> $k
-     * @return array{nama: string, judul: string, kelas: string, lebar: string, urutan: int, peran: ?string, bawaan: bool, ikon: string}|null
+     * @return array{nama: string, judul: string, kelas: string, lebar: string, urutan: int, peran: ?string, bawaan: bool, ikon: string, maks: int}|null
      */
     private static function kartu(array $k): ?array
     {
@@ -228,6 +229,8 @@ final class Pengaturan
             'peran'  => is_string($k['peran'] ?? null) ? $k['peran'] : null,
             'bawaan' => ($k['bawaan'] ?? true) !== false,
             'ikon'   => is_string($k['ikon'] ?? null) ? $k['ikon'] : 'grid',
+            // Kartu berganda (KartuBerganda): jumlah salinan paling banyak per akun; 0 = kartu biasa.
+            'maks'   => is_int($k['ganda'] ?? null) ? max(1, min(20, $k['ganda'])) : 0,
         ];
     }
 
