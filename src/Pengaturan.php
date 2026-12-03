@@ -30,6 +30,9 @@ final class Pengaturan
     /** Alamat penyimpan susunan beranda (POST, JSON). */
     public const ALAMAT_ATUR_BERANDA = '/beranda/atur';
 
+    /** Alamat satu kartu beranda (GET ?nama=..., HTML), untuk memuat ulang kartu tanpa memuat ulang halaman. */
+    public const ALAMAT_KARTU_BERANDA = '/beranda/kartu';
+
     /** Nama rute halaman Ringkasan dashboard. */
     public const RUTE_RINGKASAN = 'dashboard.ringkasan';
 
