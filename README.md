@@ -17,7 +17,7 @@ Dapur, atau sebagai dashboard milik satu website.
   (pada inti yang lebih lama, layout tetap memakai Bootstrap bawaan)
 - Dapur AdeMS 2.10 atau lebih baru untuk perintah `php dapur pasang` (pada inti yang lebih lama, pakai
   `vendor/bin/dapur-user pasang`)
-- MariaDB atau MySQL yang sudah diatur di `config/autoload/database.local.php` (SQLite juga bisa dipakai)
+- MariaDB/MySQL, PostgreSQL, atau SQLite yang sudah diatur di `config/autoload/database.local.php`
 - [adems/dapur-multiwebsite](https://github.com/AdeMS/dapur-multiwebsite) 1.1 atau lebih baru, untuk halaman
   daftar website dan dashboard per website; 1.2 agar dashboard utama membaca log error semua website
 
