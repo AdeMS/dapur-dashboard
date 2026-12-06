@@ -15,7 +15,10 @@ use AdeMS\Dapur\Dashboard\Beranda\PemberitahuanDatabase;
 use AdeMS\Dapur\Dashboard\Handler\AsetHandler;
 use AdeMS\Dapur\Dashboard\Handler\BerandaAturHandler;
 use AdeMS\Dapur\Dashboard\Handler\BerandaKartuHandler;
+use AdeMS\Dapur\Dashboard\Handler\NotifikasiHandler;
 use AdeMS\Dapur\Dashboard\Handler\PesanErrorHandler;
+use AdeMS\Dapur\Dashboard\Notifikasi\Lonceng;
+use AdeMS\Dapur\Dashboard\Notifikasi\SumberPesanError;
 use AdeMS\Dapur\Dashboard\Handler\RingkasanHandler;
 use AdeMS\Dapur\Dashboard\Handler\WebsiteHandler;
 use AdeMS\Dapur\Database\PabrikPemasang;
@@ -42,9 +45,20 @@ final class PabrikLayanan
             Tampilan::class => new Tampilan(
                 $c->get(TemplateRendererInterface::class),
                 $c->get(Pengaturan::class),
+                $c->get(Lonceng::class),
+            ),
+            Lonceng::class => new Lonceng(
+                $c->get(Pengaturan::class),
+                $c,
+                $c->has(PengaturanMilikUser::class) ? $c->get(PengaturanMilikUser::class) : null,
+                Konteks::lingkup(),
+            ),
+            SumberPesanError::class => new SumberPesanError(
                 $c->get(PesanError::class),
+                $c->get(Pengaturan::class)->rute('/error'),
                 $c->get(PengaturanUser::class)->zonaWaktu,
             ),
+            NotifikasiHandler::class => new NotifikasiHandler($c->get(Tampilan::class), $c->get(Lonceng::class)),
             PesanError::class => new PesanError(
                 self::fileLogError($c),
                 $c->has(PengaturanMilikUser::class) ? $c->get(PengaturanMilikUser::class) : null,
