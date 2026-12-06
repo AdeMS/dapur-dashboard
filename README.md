@@ -242,8 +242,9 @@ berupa [pemberitahuan](#pemberitahuan-beranda).
 
 Hal yang perlu segera diketahui user, misalnya **Database perlu diperbarui**, tidak dibuat kartu tetapi
 **pemberitahuan**: kotak berikon di bagian paling atas beranda, di atas semua kartu. Pemberitahuan tidak ikut
-**Atur beranda**, jadi tidak bisa disembunyikan atau dipindah, dan hilang sendiri bila tidak ada lagi yang perlu
-diberitahukan (misalnya sesudah `php dapur pasang` dijalankan).
+**Atur beranda**, jadi tidak bisa dipindah, dan hilang sendiri bila tidak ada lagi yang perlu diberitahukan
+(misalnya sesudah `php dapur pasang` dijalankan). Setiap kotak punya tombol **Kecilkan** (tinggal satu baris judul) dan
+**X** (tutup); keduanya hanya sampai halaman dimuat ulang.
 
 Mendaftarkan pemberitahuan di `ConfigProvider` modul:
 
@@ -268,6 +269,42 @@ tercatat; beranda tetap tampil.
 
 Pemberitahuan bawaan dashboard: **Database perlu diperbarui** (admin super, hanya bila `php dapur pasang` perlu
 dijalankan).
+
+### Notifikasi
+
+Ikon **lonceng** di navbar menggabungkan notifikasi dari semua modul yang berlaku untuk user itu: setiap baris berlabel
+modulnya (mis. **Uang**, **Sistem**), yang paling mendesak di atas. Kejadian yang sudah dibaca (mis. error) turun ke
+bawah, sedangkan tugas yang tetap ada sampai ditangani (mis. pengingat, `tugas: true`) tidak pindah tempat. Angka merah = jumlah yang
+belum dibaca. Bila ada lebih dari satu modul, dropdown punya saringan per modul. Mengetuk satu notifikasi
+menandainya dibaca lalu membuka tujuannya. **Lihat semua** membuka halaman **Notifikasi** (`/notifikasi`, atau
+`/dashboard/notifikasi` di dashboard website): saringan modul, sakelar **Belum dibaca**, **Tandai semua dibaca**, tombol
+aksi dari modul (mis. Catat dan Lewati), dan **Tandai belum dibaca** per notifikasi. Lonceng hanya tampil bila ada sumber
+notifikasi untuk user itu.
+
+Sumber bawaan: **Pesan Error** berlabel **Sistem**, hanya untuk admin (sama dengan halaman Pesan Error). Modul
+mendaftarkan sumbernya di `ConfigProvider`:
+
+```php
+'dashboard' => [
+    'notifikasi' => [
+        [
+            'nama'   => 'uang.pengingat',         // unik, huruf kecil dengan titik
+            'label'  => 'Uang',                   // label modul di setiap baris dan saringan
+            'ikon'   => 'wallet2',                // ikon Bootstrap Icons bawaan
+            'kelas'  => SumberPengingat::class,   // layanan di container, menerapkan SumberNotifikasi
+            'urutan' => 10,                       // urutan sumber (bawaan 100)
+            'peran'  => null,                     // syarat peran seperti menu; null = semua user
+        ],
+    ],
+],
+```
+
+Kelasnya menerapkan `AdeMS\Dapur\Dashboard\Notifikasi\SumberNotifikasi`: method `daftar($request, $maks)`
+mengembalikan daftar `Notifikasi` (kunci unik, judul, keterangan, waktu, tautan tujuan di website ini, tingkat, ikon,
+nilai di kanan judul, dan tombol aksi opsional; aksi `post` dikirim bersama token CSRF). Tanda "sudah dibaca" disimpan
+dashboard per akun dan per website di tabel pengaturan user, hanya untuk notifikasi yang masih ada: notifikasi yang
+tidak lagi dikembalikan sumbernya (mis. pengingat yang sudah dicatat) hilang sendiri. Sumber yang menyimpan tanda
+dibaca sendiri menerapkan `PenandaNotifikasi`. Tautan dan aksi hanya boleh berupa jalur di website ini.
 
 ### Kelola user
 
@@ -380,6 +417,15 @@ return [
 
 Website bisa memakai database sendiri lewat `config/autoload/*.local.php` miliknya. Untuk dashboard yang sama
 sekali berbeda, buat modul sendiri di folder `module/` website tanpa paket ini.
+
+## Memperbarui dari 2.12
+
+Dashboard 2.13 mengganti lonceng Pesan Error menjadi [lonceng gabungan](#notifikasi) untuk notifikasi semua modul,
+menambah halaman `/notifikasi`, dan tombol Kecilkan dan X pada [pemberitahuan beranda](#pemberitahuan-beranda). Tidak
+ada perubahan tabel. Ubah `composer.local.json` menjadi `"adems/dapur-dashboard": "^2.13"`, jalankan `composer update`
+dari folder inti, lalu hapus cache konfigurasi. Kerangka pengganti yang membungkus `dashboard::kerangka` tidak perlu
+diubah; yang menulis lonceng sendiri dari variabel `notifikasi` perlu menyesuaikan bentuk barunya (lihat
+`templates/kerangka.phtml`).
 
 ## Memperbarui dari 2.10
 
