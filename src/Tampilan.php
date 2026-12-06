@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace AdeMS\Dapur\Dashboard;
 
-use AdeMS\Dapur\Dashboard\Handler\PesanErrorHandler;
-use AdeMS\Dapur\User\DaftarUser;
+use AdeMS\Dapur\Dashboard\Notifikasi\Lonceng;
 use AdeMS\Dapur\User\Middleware\WajibMasukMiddleware;
 use AdeMS\Dapur\User\PenyajiHalaman;
 use AdeMS\Dapur\User\Sesi;
 use AdeMS\Dapur\User\TokenCsrf;
 use AdeMS\Dapur\User\User;
-use DateTimeZone;
 use Laminas\Diactoros\Response\HtmlResponse;
 use Mezzio\Router\RouteResult;
 use Mezzio\Template\TemplateRendererInterface;
@@ -31,14 +29,13 @@ final class Tampilan implements PenyajiHalaman
      */
     public const KERANGKA = 'dashboard::kerangka';
 
-    /** Jumlah error terbaru di menu notifikasi. */
-    public const JUMLAH_NOTIFIKASI = 5;
+    /** Jumlah notifikasi di dropdown lonceng (sisanya di halaman Notifikasi). */
+    public const JUMLAH_NOTIFIKASI = 6;
 
     public function __construct(
         private readonly TemplateRendererInterface $renderer,
         private readonly Pengaturan $pengaturan,
-        private readonly ?PesanError $pesanError = null,
-        private readonly DateTimeZone $zonaWaktu = new DateTimeZone('UTC'),
+        private readonly ?Lonceng $lonceng = null,
     ) {
     }
 
@@ -56,7 +53,7 @@ final class Tampilan implements PenyajiHalaman
         $peran = $request->getAttribute(WajibMasukMiddleware::ATRIBUT_PERAN);
 
         $data += [
-            'notifikasi'   => $user instanceof User ? $this->notifikasi($user, $peran) : null,
+            'notifikasi'   => $user instanceof User ? $this->notifikasi($request) : null,
             'layout'       => $this->pengaturan->layout,
             'menu'         => $this->menu($request->getAttribute(WajibMasukMiddleware::ATRIBUT_PERAN)),
             'ruteAktif'    => $request->getAttribute(RouteResult::class)?->getMatchedRouteName() ?: null,
@@ -79,26 +76,38 @@ final class Tampilan implements PenyajiHalaman
     }
 
     /**
-     * Notifikasi Pesan Error untuk admin super dan admin web: jumlah error yang belum dibaca dan beberapa error
-     * terbaru. Null untuk peran lain atau bila log error belum tersedia (Dapur sebelum 2.8).
+     * Lonceng gabungan: jumlah yang belum dibaca, beberapa notifikasi teratas, dan jumlah per modul (saringan). Null bila
+     * tidak ada sumber notifikasi yang berlaku untuk user ini (lonceng tidak tampil).
      *
-     * @return array{jumlah: int, terbaru: list<array<string, mixed>>, alamat: string}|null
+     * @return array{jumlah: int, terbaru: list<array<string, mixed>>, alamat: string, modul: list<array{nama: string, label: string, jumlah: int}>}|null
      */
-    private function notifikasi(User $user, mixed $peran): ?array
+    private function notifikasi(ServerRequestInterface $request): ?array
     {
-        if ($this->pesanError === null || ! DaftarUser::peranAdmin(is_string($peran) ? $peran : null) || ! $this->pesanError->tersedia()) {
+        if ($this->lonceng === null || ! $this->lonceng->tersedia($request)) {
             return null;
         }
+        try {
+            $daftar = $this->lonceng->daftar($request);
+            $jumlah = $this->lonceng->jumlahBelumDibaca($request);
+        } catch (\Throwable $e) {
+            error_log('dapur-dashboard: lonceng gagal: ' . $e->getMessage());
 
-        $terbaru = [];
-        foreach ($this->pesanError->terbaru($user->id, self::JUMLAH_NOTIFIKASI) as $e) {
-            $terbaru[] = $e + ['waktuSetempat' => PesanErrorHandler::waktu((string) ($e['waktu'] ?? ''), $this->zonaWaktu)];
+            return null;
+        }
+        $modul = [];
+        foreach ($this->lonceng->sumber($request) as $s) {
+            $modul[$s['nama']] = ['nama' => $s['nama'], 'label' => $s['label'], 'jumlah' => 0];
+        }
+        foreach ($daftar as $r) {
+            $modul[$r['modul']]['jumlah']++;
         }
 
         return [
-            'jumlah'  => $this->pesanError->jumlahBelumDibaca($user->id),
-            'terbaru' => $terbaru,
-            'alamat'  => $this->pengaturan->rute('/error'),
+            'jumlah'  => $jumlah,
+            'terbaru' => array_slice($daftar, 0, self::JUMLAH_NOTIFIKASI),
+            'semua'   => count($daftar),
+            'alamat'  => $this->pengaturan->rute('/notifikasi'),
+            'modul'   => array_values($modul),
         ];
     }
 
