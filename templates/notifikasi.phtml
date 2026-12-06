@@ -1,0 +1,154 @@
+<?php
+/**
+ * Halaman Notifikasi: semua notifikasi lonceng dengan saringan modul dan "belum dibaca" (NotifikasiHandler).
+ *
+ * @var list<array{kunci: string, modul: string, label: string, ikon: string, n: \AdeMS\Dapur\Dashboard\Notifikasi\Notifikasi, dibaca: bool}> $daftar
+ * @var list<array{nama: string, label: string, ikon: string, jumlah: int, belum: int}> $modul
+ * @var string|null $pilihModul
+ * @var bool $hanyaBelum
+ * @var bool $adaBelum
+ * @var bool $bisaMenandai
+ * @var int|null $lebihBanyak
+ */
+use AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan;
+use AdeMS\Dapur\Dashboard\Handler\NotifikasiHandler;
+
+$this->headTitle('Notifikasi');
+$alamat = $this->url('dashboard.notifikasi');
+$query  = static fn (array $q): string => ($q = array_filter($q, static fn ($v): bool => $v !== null && $v !== '')) === [] ? '' : '?' . http_build_query($q);
+$kini   = ['modul' => $this->pilihModul, 'belum' => $this->hanyaBelum ? '1' : null];
+$csrf   = '<input type="hidden" name="' . $this->escapeHtmlAttr($this->fieldCsrf) . '" value="' . $this->escapeHtmlAttr($this->tokenCsrf) . '">';
+$kembali = '<input type="hidden" name="kembali" value="' . $this->escapeHtmlAttr($query($kini)) . '">';
+?>
+<div class="container py-4">
+    <div class="card mb-3">
+        <div class="card-body py-3">
+            <h1 class="h4 mb-0"><i class="bi bi-bell me-2"></i>Notifikasi</h1>
+            <p class="small text-body-secondary mb-0 mt-1">Dari semua modul website ini. Pengingat hilang sendiri setelah ditangani.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+<?php if (count($this->modul) > 1) : ?>
+            <ul class="nav nav-pills small me-auto">
+                <li class="nav-item"><a class="nav-link py-1 px-2<?= $this->pilihModul === null ? ' active' : '' ?>" href="<?= $this->escapeHtmlAttr($alamat . $query(['belum' => $kini['belum']])) ?>">Semua <span class="badge text-bg-secondary"><?= array_sum(array_column($this->modul, 'jumlah')) ?></span></a></li>
+<?php foreach ($this->modul as $m) : ?>
+                <li class="nav-item"><a class="nav-link py-1 px-2<?= $this->pilihModul === $m['nama'] ? ' active' : '' ?>" href="<?= $this->escapeHtmlAttr($alamat . $query(['modul' => $m['nama'], 'belum' => $kini['belum']])) ?>"><i class="bi bi-<?= $this->escapeHtmlAttr($m['ikon']) ?> me-1"></i><?= $this->escapeHtml($m['label']) ?> <span class="badge text-bg-secondary"><?= $m['jumlah'] ?></span></a></li>
+<?php endforeach ?>
+            </ul>
+<?php else : ?>
+            <span class="me-auto"></span>
+<?php endif ?>
+            <div class="form-check form-switch mb-0 small">
+                <input class="form-check-input" type="checkbox" role="switch" id="dashboardHanyaBelum"<?= $this->hanyaBelum ? ' checked' : '' ?>
+                    data-alamat="<?= $this->escapeHtmlAttr($alamat . $query(['modul' => $kini['modul'], 'belum' => $this->hanyaBelum ? null : '1'])) ?>">
+                <label class="form-check-label" for="dashboardHanyaBelum">Belum dibaca</label>
+            </div>
+<?php if ($this->adaBelum && $this->bisaMenandai) : ?>
+            <form method="post" class="ms-sm-2"><?= $csrf . $kembali ?><input type="hidden" name="modul" value="<?= $this->escapeHtmlAttr((string) $this->pilihModul) ?>">
+                <button class="btn btn-sm btn-outline-secondary" name="aksi" value="semua"><i class="bi bi-check2-all me-1"></i>Tandai semua dibaca</button></form>
+<?php endif ?>
+        </div>
+<?php if ($this->daftar === []) : ?>
+        <div class="card-body text-center py-5 text-body-secondary">
+            <i class="bi bi-bell-slash fs-1"></i>
+            <p class="mt-2 mb-0"><?= $this->hanyaBelum ? 'Tidak ada notifikasi yang belum dibaca.' : 'Tidak ada notifikasi.' ?></p>
+        </div>
+<?php else : ?>
+        <ul class="list-group list-group-flush">
+<?php foreach ($this->daftar as $r) : ?>
+<?php $n = $r['n']; [$warna] = Pemberitahuan::TINGKAT[$n->tingkat]; ?>
+            <li class="list-group-item d-flex gap-3 position-relative<?= $r['dibaca'] ? ' dashboard-notifikasi-dibaca' : '' ?>">
+                <i class="bi bi-<?= $this->escapeHtmlAttr($r['ikon']) ?> fs-5 mt-1 text-<?= $warna ?>-emphasis" aria-hidden="true"></i>
+                <div class="flex-grow-1" style="min-width: 0">
+                    <div class="d-flex align-items-center gap-2 small">
+                        <span class="badge text-bg-light border"><?= $this->escapeHtml($r['label']) ?></span>
+<?php if (! $r['dibaca']) : ?>
+                        <span class="dashboard-titik" title="Belum dibaca"><span class="visually-hidden">Belum dibaca</span></span>
+<?php endif ?>
+                        <span class="ms-auto text-body-secondary text-end"><?= $this->escapeHtml($n->waktuTeks ?? $n->waktu) ?></span>
+                    </div>
+                    <div class="d-flex align-items-baseline gap-2 mt-1">
+                        <a class="text-reset text-decoration-none text-break stretched-link me-auto<?= $r['dibaca'] ? '' : ' fw-semibold' ?>" href="<?= $this->escapeHtmlAttr(NotifikasiHandler::alamatBuka($alamat, $r['kunci'])) ?>"><?= $this->escapeHtml($n->judul) ?></a>
+<?php if ($n->nilai !== null) : ?>
+                        <span class="fw-semibold text-nowrap <?= $this->escapeHtmlAttr((string) $n->nilaiKelas) ?>"><?= $this->escapeHtml($n->nilai) ?></span>
+<?php endif ?>
+                    </div>
+<?php if ($n->keterangan !== '') : ?>
+                    <div class="small text-body-secondary text-break"><?= $this->escapeHtml($n->keterangan) ?></div>
+<?php endif ?>
+<?php $aksi = NotifikasiHandler::aksi($n); ?>
+<?php if ($aksi !== []) : ?>
+                    <div class="d-flex flex-wrap gap-2 mt-2 position-relative" style="z-index: 2">
+<?php foreach ($aksi as $a) : ?>
+<?php if ($a['metode'] === 'post') : ?>
+                        <form method="post" action="<?= $this->escapeHtmlAttr($a['tautan']) ?>" class="d-inline"><?= $csrf ?>
+<?php foreach ($a['isi'] as $nama => $nilai) : ?>
+                            <input type="hidden" name="<?= $this->escapeHtmlAttr((string) $nama) ?>" value="<?= $this->escapeHtmlAttr($nilai) ?>">
+<?php endforeach ?>
+                            <button class="btn btn-sm <?= $a['utama'] ? 'btn-primary' : 'btn-outline-secondary' ?>"<?= $a['konfirmasi'] !== null ? ' data-konfirmasi="' . $this->escapeHtmlAttr($a['konfirmasi']) . '" data-judul="' . $this->escapeHtmlAttr($a['label']) . '"' : '' ?>><?= $a['ikon'] ? '<i class="bi bi-' . $this->escapeHtmlAttr($a['ikon']) . ' me-1"></i>' : '' ?><?= $this->escapeHtml($a['label']) ?></button>
+                        </form>
+<?php else : ?>
+                        <a class="btn btn-sm <?= $a['utama'] ? 'btn-primary' : 'btn-outline-secondary' ?>" href="<?= $this->escapeHtmlAttr($a['tautan']) ?>"><?= $a['ikon'] ? '<i class="bi bi-' . $this->escapeHtmlAttr($a['ikon']) . ' me-1"></i>' : '' ?><?= $this->escapeHtml($a['label']) ?></a>
+<?php endif ?>
+<?php endforeach ?>
+                    </div>
+<?php endif ?>
+                </div>
+<?php if ($this->bisaMenandai && ($n->bisaBelum || ! $r['dibaca'])) : ?>
+                <div class="dropdown position-relative" style="z-index: 2">
+                    <button class="btn btn-sm btn-link text-body-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Pilihan"><i class="bi bi-three-dots-vertical"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><form method="post"><?= $csrf . $kembali ?><input type="hidden" name="kunci" value="<?= $this->escapeHtmlAttr($r['kunci']) ?>">
+                            <button class="dropdown-item" name="aksi" value="<?= $r['dibaca'] ? 'belum' : 'baca' ?>"><i class="bi bi-<?= $r['dibaca'] ? 'envelope' : 'envelope-open' ?> me-2"></i><?= $r['dibaca'] ? 'Tandai belum dibaca' : 'Tandai sudah dibaca' ?></button></form></li>
+                    </ul>
+                </div>
+<?php endif ?>
+            </li>
+<?php endforeach ?>
+        </ul>
+<?php if ($this->lebihBanyak !== null) : ?>
+        <div class="card-footer text-center"><a class="btn btn-sm btn-outline-secondary" href="<?= $this->escapeHtmlAttr($alamat . $query($kini + ['jumlah' => (string) $this->lebihBanyak])) ?>">Tampilkan lebih banyak</a></div>
+<?php endif ?>
+<?php endif ?>
+    </div>
+</div>
+
+<div class="modal fade" id="dashboardKonfirmasi" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title fs-5"></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+        <div class="modal-body"></div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-primary" data-ya></button></div>
+    </div></div>
+</div>
+<style>
+    .dashboard-titik { width: .55rem; height: .55rem; border-radius: 50%; background: var(--bs-danger); display: inline-block; }
+    .dashboard-notifikasi-dibaca { opacity: .75; }
+</style>
+<script>
+    (() => {
+        document.getElementById('dashboardHanyaBelum')?.addEventListener('change', (e) => { location.href = e.target.dataset.alamat; });
+        // Aksi dengan konfirmasi (mis. Lewati): tanya dulu di jendela, lalu kirim form dengan tombol yang sama.
+        const jendela = document.getElementById('dashboardKonfirmasi');
+        let tombol = null;
+        document.addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-konfirmasi]');
+            if (!b || b.dataset.sudah) {
+                return;
+            }
+            e.preventDefault();
+            tombol = b;
+            jendela.querySelector('.modal-title').textContent = b.dataset.judul || 'Konfirmasi';
+            jendela.querySelector('.modal-body').innerHTML = b.dataset.konfirmasi;
+            jendela.querySelector('[data-ya]').textContent = b.dataset.judul || 'Ya';
+            bootstrap.Modal.getOrCreateInstance(jendela).show();
+        });
+        jendela.querySelector('[data-ya]').addEventListener('click', () => {
+            if (tombol) {
+                tombol.dataset.sudah = '1';
+                tombol.form.requestSubmit(tombol);
+            }
+        });
+    })();
+</script>
