@@ -76,6 +76,10 @@ final class ConfigProvider
                 'pemberitahuan' => [
                     ['nama' => 'dashboard.database', 'kelas' => Beranda\PemberitahuanDatabase::class, 'urutan' => 1, 'peran' => 'admin_super'],
                 ],
+                // Sumber notifikasi lonceng (lihat README "Notifikasi"): Pesan Error berlabel Sistem, hanya admin.
+                'notifikasi'   => [
+                    ['nama' => 'dashboard.error', 'label' => 'Sistem', 'ikon' => 'bug', 'kelas' => Notifikasi\SumberPesanError::class, 'urutan' => 900, 'peran' => 'admin'],
+                ],
             ],
             // Skema tabel user ikut terdaftar, agar `php dapur pasang` memasangnya (adems/dapur-database).
             'dapur'        => ['skema' => [...($user['dapur']['skema'] ?? []), ...$aset['dapur']['skema'], ...$berkas['dapur']['skema']]],
@@ -104,6 +108,9 @@ final class ConfigProvider
                     self::VERIFIKASI_EMAIL,
                     PesanError::class,
                     Handler\PesanErrorHandler::class,
+                    Handler\NotifikasiHandler::class,
+                    Notifikasi\Lonceng::class,
+                    Notifikasi\SumberPesanError::class,
                     Handler\RingkasanHandler::class,
                     Handler\BerandaAturHandler::class,
                     Handler\BerandaKartuHandler::class,
