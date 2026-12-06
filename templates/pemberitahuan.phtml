@@ -1,19 +1,33 @@
 <?php
 /**
  * Pemberitahuan di bagian atas beranda (Beranda::render). Tidak ikut "Atur beranda": selalu tampil paling atas selama
- * ada, lalu hilang sendiri.
+ * ada, lalu hilang sendiri. Tombol Kecilkan (menyisakan satu baris judul) dan X (tutup) hanya berlaku sampai halaman
+ * dimuat ulang: sesudah itu pemberitahuan kembali utuh selama masih berlaku.
  *
  * @var list<\AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan> $pemberitahuan
  */
 use AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan;
 
 ?>
+<?php if ($this->pemberitahuan !== []) : ?>
+<style>
+    .dapur-pemberitahuan { padding-right: 4.75rem; }
+    .dapur-pemberitahuan-tombol { position: absolute; top: .5rem; right: .5rem; }
+    .dapur-pemberitahuan-tombol .btn { --bs-btn-padding-x: .35rem; --bs-btn-padding-y: .1rem; color: inherit; opacity: .7; }
+    .dapur-pemberitahuan-tombol .btn:hover, .dapur-pemberitahuan-tombol .btn:focus-visible { opacity: 1; }
+    .dapur-pemberitahuan.dapur-kecil { padding-top: .5rem; padding-bottom: .5rem; align-items: center; }
+    .dapur-pemberitahuan.dapur-kecil .dapur-pemberitahuan-isi > :not(.dapur-pemberitahuan-judul) { display: none; }
+    .dapur-pemberitahuan.dapur-kecil .dapur-pemberitahuan-judul { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dapur-pemberitahuan.dapur-kecil > .bi { font-size: 1.1rem !important; }
+    .dapur-pemberitahuan.dapur-kecil .dapur-pemberitahuan-tombol { top: 50%; transform: translateY(-50%); }
+</style>
+<?php endif ?>
 <?php foreach ($this->pemberitahuan as $p) : ?>
 <?php [$warna, $ikon] = Pemberitahuan::TINGKAT[$p->tingkat]; ?>
-<div class="alert alert-<?= $warna ?> d-flex gap-3 shadow-sm dapur-pemberitahuan" role="<?= $p->tingkat === Pemberitahuan::KRITIS ? 'alert' : 'status' ?>">
+<div class="alert alert-<?= $warna ?> d-flex gap-3 shadow-sm position-relative fade show dapur-pemberitahuan" role="<?= $p->tingkat === Pemberitahuan::KRITIS ? 'alert' : 'status' ?>">
     <i class="bi bi-<?= $this->escapeHtmlAttr($p->ikon ?? $ikon) ?> fs-4 lh-1" aria-hidden="true"></i>
-    <div class="text-break" style="min-width: 0">
-        <div class="fw-semibold"><?= $this->escapeHtml($p->judul) ?></div>
+    <div class="text-break dapur-pemberitahuan-isi" style="min-width: 0">
+        <div class="fw-semibold dapur-pemberitahuan-judul"><?= $this->escapeHtml($p->judul) ?></div>
 <?php if ($p->pesan !== '') : ?>
         <div class="small"><?= $this->escapeHtml($p->pesan) ?></div>
 <?php endif ?>
@@ -24,5 +38,26 @@ use AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan;
         <div class="small mt-1"><a class="alert-link" href="<?= $this->escapeHtmlAttr($p->tautan) ?>"><?= $this->escapeHtml($p->teksTautan ?? 'Lihat') ?></a></div>
 <?php endif ?>
     </div>
+    <div class="dapur-pemberitahuan-tombol d-flex">
+        <button type="button" class="btn btn-link" data-dapur-kecilkan aria-expanded="true" title="Kecilkan" aria-label="Kecilkan pemberitahuan"><i class="bi bi-chevron-up"></i></button>
+        <button type="button" class="btn btn-link" data-bs-dismiss="alert" title="Tutup sampai halaman dimuat ulang" aria-label="Tutup pemberitahuan"><i class="bi bi-x-lg"></i></button>
+    </div>
 </div>
 <?php endforeach ?>
+<?php if ($this->pemberitahuan !== []) : ?>
+<script>
+    // Kecilkan / besarkan lagi. Tidak disimpan: saat halaman dimuat ulang pemberitahuan kembali utuh.
+    document.addEventListener('click', (e) => {
+        const tombol = e.target.closest('[data-dapur-kecilkan]');
+        if (!tombol) {
+            return;
+        }
+        const kotak = tombol.closest('.dapur-pemberitahuan');
+        const kecil = kotak.classList.toggle('dapur-kecil');
+        tombol.setAttribute('aria-expanded', kecil ? 'false' : 'true');
+        tombol.title = kecil ? 'Tampilkan semua' : 'Kecilkan';
+        tombol.setAttribute('aria-label', kecil ? 'Tampilkan pemberitahuan' : 'Kecilkan pemberitahuan');
+        tombol.querySelector('.bi').className = 'bi bi-chevron-' + (kecil ? 'down' : 'up');
+    });
+</script>
+<?php endif ?>
