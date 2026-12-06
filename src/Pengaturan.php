@@ -62,6 +62,13 @@ final class Pengaturan
      */
     public readonly array $pemberitahuan;
 
+    /**
+     * Sumber notifikasi lonceng dari semua modul ('dashboard' => ['notifikasi' => [...]]), sudah diperiksa dan diurutkan.
+     *
+     * @var list<array{nama: string, label: string, ikon: string, kelas: string, urutan: int, peran: ?string}>
+     */
+    public readonly array $notifikasi;
+
     /** Lebar kartu beranda: penuh = satu baris, setengah = dua kolom di layar lebar (satu kolom di HP). */
     public const LEBAR_KARTU = ['penuh', 'setengah'];
 
@@ -140,6 +147,22 @@ final class Pengaturan
         $pemberitahuan = array_values($pemberitahuan);
         usort($pemberitahuan, static fn (array $a, array $b): int => $a['urutan'] <=> $b['urutan']);
         $this->pemberitahuan = $pemberitahuan;
+
+        $notifikasi = [];
+        foreach (is_array($config['notifikasi'] ?? null) ? $config['notifikasi'] : [] as $s) {
+            $p = is_array($s) ? self::pemberitahuan($s) : null;
+            if ($p === null || isset($notifikasi[$p['nama']]) || ! is_string($s['label'] ?? null) || $s['label'] === '') {
+                error_log('dapur-dashboard: sumber notifikasi dilewati (tidak sah atau nama ganda).');
+                continue;
+            }
+            $notifikasi[$p['nama']] = $p + [
+                'label' => $s['label'],
+                'ikon'  => is_string($s['ikon'] ?? null) && preg_match('/^[a-z0-9-]{1,40}$/', $s['ikon']) === 1 ? $s['ikon'] : 'bell',
+            ];
+        }
+        $notifikasi = array_values($notifikasi);
+        usort($notifikasi, static fn (array $a, array $b): int => $a['urutan'] <=> $b['urutan']);
+        $this->notifikasi = $notifikasi;
 
         $this->menu    = $menu;
         $this->halaman = $halaman;
