@@ -7,6 +7,7 @@ namespace AdeMS\Dapur\Dashboard;
 use AdeMS\Dapur\Dashboard\Handler\AsetHandler;
 use AdeMS\Dapur\Dashboard\Handler\BerandaAturHandler;
 use AdeMS\Dapur\Dashboard\Handler\BerandaKartuHandler;
+use AdeMS\Dapur\Dashboard\Handler\NotifikasiHandler;
 use AdeMS\Dapur\Dashboard\Handler\PesanErrorHandler;
 use AdeMS\Dapur\Dashboard\Handler\RingkasanHandler;
 use AdeMS\Dapur\Dashboard\Handler\WebsiteHandler;
@@ -43,6 +44,7 @@ final class RuteDelegator
         $app->get($atur->rute('/foto/{kode:' . FotoUser::POLA_KODE . '}'), [...$masuk, ConfigProvider::FOTO], 'dashboard.foto');
         $app->get($atur->rute('/lokasi'), [...$masuk, ConfigProvider::LOKASI], 'dashboard.lokasi');
         $app->route($atur->rute('/error'), [...$masuk, PesanErrorHandler::class], ['GET', 'POST'], 'dashboard.error');
+        $app->route($atur->rute('/notifikasi'), [...$masuk, NotifikasiHandler::class], ['GET', 'POST'], 'dashboard.notifikasi');
         $app->route($atur->rute('/berkas'), [...$masuk, ConfigProvider::BERKAS], ['GET', 'POST'], 'dashboard.berkas');
         $app->get($atur->rute('/berkas/{kode:[0-9A-Za-z]{22}}[/{nama:.+}]'), [...$masuk, ConfigProvider::BERKAS_BUKA], 'dashboard.berkas.buka');
         // Tautan publik berkas: tanpa login dan tanpa session.
