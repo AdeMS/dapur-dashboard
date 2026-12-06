@@ -13,7 +13,7 @@
  * @var list<array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string}> $menu
  * @var string|null $ruteAktif
  * @var AdeMS\Dapur\User\User|null $user
- * @var array{jumlah: int, terbaru: list<array<string, mixed>>, alamat: string}|null $notifikasi
+ * @var array{jumlah: int, terbaru: list<array<string, mixed>>, semua: int, alamat: string, modul: list<array{nama: string, label: string, jumlah: int}>}|null $notifikasi lonceng gabungan (Tampilan::notifikasi)
  * @var string $alamatKeluar
  * @var string|null $alamatProfil
  * @var string|null $alamatPengaturan
@@ -49,17 +49,18 @@ ob_start();
 <?php $this->placeholder('menu-alat')->prepend((string) ob_get_clean()) ?>
 <?php if ($this->notifikasi) : ?>
 <?php $n = $this->notifikasi ?>
-<?php $angka = $n['jumlah'] >= AdeMS\Dapur\Dashboard\PesanError::JUMLAH_MAKS ? $n['jumlah'] . '+' : (string) $n['jumlah'] ?>
+<?php $angka = $n['jumlah'] >= AdeMS\Dapur\Dashboard\Notifikasi\Lonceng::JUMLAH_MAKS ? $n['jumlah'] . '+' : (string) $n['jumlah'] ?>
 <?php $this->placeholder('menu-alat')->captureStart() ?>
 <style>
-    /* Popup notifikasi: lebar tetap (tidak ikut melebar mengikuti pesan error yang panjang) dan tidak lebih
-       lebar dari layar; di HP menempel selebar layar tepat di bawah navbar, bisa digulir bila tinggi. */
+    /* Popup notifikasi: lebar tetap (tidak ikut melebar mengikuti teks yang panjang) dan tidak lebih lebar dari layar;
+       di HP menempel selebar layar tepat di bawah navbar, bisa digulir bila tinggi. */
     .navbar .dapur-tema .dashboard-notifikasi {
         width: 22rem;
         max-width: calc(100vw - 1rem);
         max-height: calc(100dvh - var(--dapur-navbar-tinggi, 4.25rem) - 1rem);
         overflow-y: auto;
     }
+    .dashboard-notifikasi .dashboard-titik { width: .5rem; height: .5rem; border-radius: 50%; background: var(--bs-danger); display: inline-block; }
     @media (max-width: 575.98px) {
         .navbar .dapur-tema .dashboard-notifikasi {
             position: fixed;
@@ -73,29 +74,45 @@ ob_start();
     }
 </style>
                             <li class="nav-item dropdown">
-                                <button class="btn btn-link nav-link position-relative d-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifikasi<?= $n['jumlah'] > 0 ? ', ' . $angka . ' pesan error belum dibaca' : '' ?>">
+                                <button class="btn btn-link nav-link position-relative d-flex align-items-center" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifikasi<?= $n['jumlah'] > 0 ? ', ' . $angka . ' belum dibaca' : '' ?>">
                                     <i class="bi bi-bell<?= $n['jumlah'] > 0 ? '-fill' : '' ?>"></i>
 <?php if ($n['jumlah'] > 0) : ?>
                                     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-danger dashboard-notifikasi-angka" aria-hidden="true"><?= $this->escapeHtml($angka) ?></span>
 <?php endif ?>
                                 </button>
-                                <ul class="dropdown-menu dropdown-menu-end dashboard-notifikasi">
-                                    <li><h6 class="dropdown-header d-flex justify-content-between"><span><i class="bi bi-bug me-1"></i>Pesan Error</span><?php if ($n['jumlah'] > 0) : ?><span class="text-danger"><?= $this->escapeHtml($angka) ?> belum dibaca</span><?php endif ?></h6></li>
-<?php if ($n['terbaru'] === []) : ?>
-                                    <li><span class="dropdown-item-text small text-body-secondary">Belum ada error yang tercatat.</span></li>
-<?php endif ?>
-<?php foreach ($n['terbaru'] as $e) : ?>
-                                    <li>
-                                        <a class="dropdown-item small<?= $e['baru'] ? ' dashboard-notifikasi-baru' : '' ?>" href="<?= $this->escapeHtmlAttr($n['alamat'] . '?kode=' . rawurlencode((string) ($e['kode'] ?? ''))) ?>">
-                                            <div class="d-flex justify-content-between gap-3 text-body-secondary"><span><?php if ($e['baru']) : ?><span class="badge text-bg-danger me-1">belum dibaca</span><?php endif ?><?= $this->escapeHtml($e['waktuSetempat']) ?></span><code><?= $this->escapeHtml((string) ($e['kode'] ?? '')) ?></code></div>
-                                            <div class="text-truncate<?= $e['baru'] ? ' fw-semibold' : '' ?>"><?= $this->escapeHtml((string) ($e['host'] ?? '') . ($e['alamat'] ?? '')) ?></div>
-                                            <div class="text-truncate text-body-secondary"><?= $this->escapeHtml((string) ($e['pesan'] ?? '')) ?></div>
-                                        </a>
-                                    </li>
+                                <div class="dropdown-menu dropdown-menu-end dashboard-notifikasi py-0">
+                                    <div class="dropdown-header d-flex justify-content-between align-items-center pt-2"><span class="fw-semibold"><i class="bi bi-bell me-1"></i>Notifikasi</span><?php if ($n['jumlah'] > 0) : ?><span class="text-danger"><?= $this->escapeHtml($angka) ?> belum dibaca</span><?php endif ?></div>
+<?php $modulAda = array_values(array_filter($n['modul'], static fn (array $m): bool => $m['jumlah'] > 0)); ?>
+<?php if (count($modulAda) > 1) : ?>
+                                    <div class="px-3 pb-2 d-flex flex-wrap gap-1 dashboard-notifikasi-saring" role="group" aria-label="Saring modul">
+                                        <button type="button" class="btn btn-sm btn-secondary py-0" data-modul="">Semua</button>
+<?php foreach ($modulAda as $m) : ?>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-modul="<?= $this->escapeHtmlAttr($m['nama']) ?>"><?= $this->escapeHtml($m['label']) ?> <?= $m['jumlah'] ?></button>
 <?php endforeach ?>
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li><a class="dropdown-item" href="<?= $this->escapeHtmlAttr($n['alamat']) ?>"><i class="bi bi-list-ul me-2"></i>Lihat semua</a></li>
-                                </ul>
+                                    </div>
+<?php endif ?>
+                                    <div class="border-top">
+<?php if ($n['terbaru'] === []) : ?>
+                                        <span class="dropdown-item-text small text-body-secondary d-block py-3 text-center">Tidak ada notifikasi.</span>
+<?php endif ?>
+<?php foreach ($n['terbaru'] as $r) : ?>
+<?php $x = $r['n']; [$warna] = AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan::TINGKAT[$x->tingkat]; ?>
+                                        <a class="dropdown-item small py-2 border-bottom text-wrap" data-modul-baris="<?= $this->escapeHtmlAttr($r['modul']) ?>" href="<?= $this->escapeHtmlAttr(AdeMS\Dapur\Dashboard\Handler\NotifikasiHandler::alamatBuka($n['alamat'], $r['kunci'])) ?>">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <i class="bi bi-<?= $this->escapeHtmlAttr($r['ikon']) ?> text-<?= $warna ?>-emphasis"></i>
+                                                <span class="badge text-bg-light border"><?= $this->escapeHtml($r['label']) ?></span>
+<?php if (! $r['dibaca']) : ?>
+                                                <span class="dashboard-titik" title="Belum dibaca"></span>
+<?php endif ?>
+                                                <span class="ms-auto text-body-secondary text-nowrap"><?= $this->escapeHtml($x->nilai ?? '') ?></span>
+                                            </div>
+                                            <div class="text-truncate mt-1<?= $r['dibaca'] ? '' : ' fw-semibold' ?>"><?= $this->escapeHtml($x->judul) ?></div>
+                                            <div class="text-truncate text-body-secondary"><?= $this->escapeHtml($x->keterangan !== '' ? $x->keterangan : ($x->waktuTeks ?? $x->waktu)) ?></div>
+                                        </a>
+<?php endforeach ?>
+                                    </div>
+                                    <a class="dropdown-item py-2 text-center small" href="<?= $this->escapeHtmlAttr($n['alamat']) ?>"><i class="bi bi-list-ul me-1"></i>Lihat semua<?= $n['semua'] > count($n['terbaru']) ? ' (' . $n['semua'] . ')' : '' ?></a>
+                                </div>
                             </li>
 <?php $this->placeholder('menu-alat')->captureEnd() ?>
 <?php endif ?>
@@ -113,6 +130,21 @@ ob_start();
 <?php endif ?>
 <?= $this->isi ?>
 <script>
+    // Saringan modul di dropdown lonceng (hanya menyembunyikan baris; "Lihat semua" membuka halaman Notifikasi).
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('.dashboard-notifikasi-saring [data-modul]');
+        if (!b) {
+            return;
+        }
+        const menu = b.closest('.dashboard-notifikasi');
+        menu.querySelectorAll('.dashboard-notifikasi-saring [data-modul]').forEach((x) => {
+            x.classList.toggle('btn-secondary', x === b);
+            x.classList.toggle('btn-outline-secondary', x !== b);
+        });
+        menu.querySelectorAll('[data-modul-baris]').forEach((baris) => {
+            baris.classList.toggle('d-none', b.dataset.modul !== '' && baris.dataset.modulBaris !== b.dataset.modul);
+        });
+    });
     // Tombol layar penuh (hanya di layar besar). Disembunyikan bila browser tidak mendukung layar penuh.
     (() => {
         const tombol = document.getElementById('dashboardLayarPenuh');
