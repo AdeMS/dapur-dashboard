@@ -44,7 +44,7 @@ final class Pengaturan
     /**
      * Halaman dari modul lain ('dashboard' => ['halaman' => [...]]), sudah diperiksa.
      *
-     * @var list<array{rute: string, jalur: string, handler: string, metode: list<string>, peran: ?string}>
+     * @var list<array{rute: string, jalur: string, handler: string, metode: list<string>, peran: ?string, publik: bool}>
      */
     public readonly array $halaman;
 
@@ -287,8 +287,11 @@ final class Pengaturan
      * terhadap alamat dasar dashboard ('' = beranda, '/transaksi', boleh memakai parameter rute seperti
      * '/transaksi/{kode:[0-9A-Za-z]{22}}'); handler = nama layanan di container.
      *
+     * 'publik' => true: halaman bisa dibuka tanpa login dan tanpa session (mis. kalender .ics untuk aplikasi lain);
+     * handler sendiri yang memeriksa haknya. Halaman publik tidak boleh menjadi beranda, memakai 'peran', atau 'menu'.
+     *
      * @param array<mixed> $h
-     * @return array{rute: string, jalur: string, halaman: array{rute: string, jalur: string, handler: string, metode: list<string>, peran: ?string}, menu: ?array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, urutan: int}}|null
+     * @return array{rute: string, jalur: string, halaman: array{rute: string, jalur: string, handler: string, metode: list<string>, peran: ?string, publik: bool}, menu: ?array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, urutan: int}}|null
      */
     private static function halaman(array $h): ?array
     {
@@ -309,8 +312,12 @@ final class Pengaturan
             return null;
         }
 
-        $peran = is_string($h['peran'] ?? null) ? $h['peran'] : null;
-        $menu  = null;
+        $peran  = is_string($h['peran'] ?? null) ? $h['peran'] : null;
+        $publik = ($h['publik'] ?? false) === true;
+        if ($publik && ($jalur === '' || $peran !== null || isset($h['menu']))) {
+            return null;
+        }
+        $menu = null;
         if (is_array($h['menu'] ?? null)) {
             // Peran menu mengikuti peran halaman, kecuali ditulis sendiri.
             $menu = self::itemMenu($h['menu'] + ['peran' => $peran], $rute);
@@ -319,7 +326,7 @@ final class Pengaturan
         return [
             'rute'    => $rute,
             'jalur'   => $jalur,
-            'halaman' => ['rute' => $rute, 'jalur' => $jalur, 'handler' => $handler, 'metode' => $metode, 'peran' => $peran],
+            'halaman' => ['rute' => $rute, 'jalur' => $jalur, 'handler' => $handler, 'metode' => $metode, 'peran' => $peran, 'publik' => $publik],
             'menu'    => $menu,
         ];
     }
