@@ -171,6 +171,11 @@ final class PengaturanTest extends TestCase
                 ['rute' => 'uang.transaksi', 'jalur' => '/transaksi', 'handler' => 'H2', 'metode' => ['get', 'POST'], 'menu' => ['label' => 'Transaksi', 'kelompok' => 'Uang', 'urutan' => 10]],
                 ['rute' => 'uang.transaksi.lihat', 'jalur' => '/transaksi/{kode:[0-9A-Za-z]{22}}', 'handler' => 'H3'],
                 ['rute' => 'uang.atur', 'jalur' => '/uang-atur', 'handler' => 'H4', 'peran' => 'admin', 'menu' => ['label' => 'Atur', 'kelompok' => 'Pengaturan']],
+                ['rute' => 'uang.ics', 'jalur' => '/kalender.ics', 'handler' => 'H5', 'publik' => true],
+                // Tidak sah untuk halaman publik: beranda, peran, menu.
+                ['rute' => 'lain.p1', 'jalur' => '', 'handler' => 'X', 'publik' => true],
+                ['rute' => 'lain.p2', 'jalur' => '/p2', 'handler' => 'X', 'publik' => true, 'peran' => 'admin'],
+                ['rute' => 'lain.p3', 'jalur' => '/p3', 'handler' => 'X', 'publik' => true, 'menu' => ['label' => 'P3']],
                 // Tidak sah: nama milik dashboard, nama ganda, beranda kedua, jalur salah, metode salah, tanpa handler.
                 ['rute' => 'dashboard.lain', 'jalur' => '/lain', 'handler' => 'X'],
                 ['rute' => 'uang.transaksi', 'jalur' => '/lagi', 'handler' => 'X'],
@@ -183,7 +188,8 @@ final class PengaturanTest extends TestCase
             ],
         ]);
 
-        self::assertSame(['uang.ringkasan', 'uang.transaksi', 'uang.transaksi.lihat', 'uang.atur'], array_column($atur->halaman, 'rute'));
+        self::assertSame(['uang.ringkasan', 'uang.transaksi', 'uang.transaksi.lihat', 'uang.atur', 'uang.ics'], array_column($atur->halaman, 'rute'));
+        self::assertSame([false, false, false, false, true], array_column($atur->halaman, 'publik'));
         self::assertSame('uang.ringkasan', $atur->beranda);
         self::assertSame(['GET', 'POST'], $atur->halaman[1]['metode']);
         self::assertSame(['GET'], $atur->halaman[2]['metode']);
