@@ -51,8 +51,12 @@ final class RuteDelegator
         $app->get($atur->rute('/b/{token:[0-9A-Za-z]{32}}[/{sisa:.+}]'), ConfigProvider::BERKAS_PUBLIK, 'dashboard.berkas.publik');
 
         // Halaman dari modul lain ('dashboard' => ['halaman' => [...]]): wajib login, tampil di kerangka dashboard, dan
-        // dijaga peran bila halaman itu memakai syarat 'peran'.
+        // dijaga peran bila halaman itu memakai syarat 'peran'. Halaman 'publik' tanpa login dan tanpa session.
         foreach ($atur->halaman as $h) {
+            if ($h['publik']) {
+                $app->route($atur->rute($h['jalur']), $h['handler'], $h['metode'], $h['rute']);
+                continue;
+            }
             $jaga = $h['peran'] === null ? [] : [new PeranHalamanMiddleware($h['peran'], $container->get(Tampilan::class))];
             $app->route($atur->rute($h['jalur']), [...$masuk, ...$jaga, $h['handler']], $h['metode'], $h['rute']);
         }
