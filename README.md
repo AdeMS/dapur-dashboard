@@ -173,6 +173,9 @@ lonceng), dan muncul di menu samping. Daftarkan di ConfigProvider modul itu:
   dengan urutan kelompok menurut kemunculan pertamanya.
   Menu **User** (dan Aset di dashboard utama) memakai urutan 110, jadi menu pengaturan dari modul dengan urutan bawaan
   tampil di atasnya.
+- **`publik`** `=> true`: halaman bisa dibuka tanpa login dan tanpa session (misalnya alamat kalender `.ics` yang
+  dibaca aplikasi kalender). Handler sendiri yang memeriksa hak, mis. lewat kode rahasia di alamat. Halaman publik
+  tidak boleh menjadi beranda, memakai `peran`, atau tampil di menu.
 - Halaman yang tidak sah (nama rute ganda, jalur salah, metode tidak dikenal) dilewati dan dicatat di log PHP,
   agar dashboard tetap berjalan.
 
@@ -417,6 +420,13 @@ return [
 
 Website bisa memakai database sendiri lewat `config/autoload/*.local.php` miliknya. Untuk dashboard yang sama
 sekali berbeda, buat modul sendiri di folder `module/` website tanpa paket ini.
+
+## Memperbarui dari 2.13
+
+Dashboard 2.14 menambah kunci `'publik'` untuk halaman modul (tanpa login; dipakai alamat kalender Uang AdeMS 1.3)
+dan memakai adems/dapur-user 2.10 ("Ingat saya" di halaman masuk, tab **Perangkat diingat** di Pengaturan & Privasi;
+jalankan `php dapur pasang` untuk tabel `user_ingat`). Ubah `composer.local.json` menjadi `"adems/dapur-dashboard": "^2.14"`, jalankan
+`composer update` dari folder inti, lalu hapus cache konfigurasi.
 
 ## Memperbarui dari 2.12
 
