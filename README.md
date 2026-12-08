@@ -428,6 +428,14 @@ return [
 Website bisa memakai database sendiri lewat `config/autoload/*.local.php` miliknya. Untuk dashboard yang sama
 sekali berbeda, buat modul sendiri di folder `module/` website tanpa paket ini.
 
+## Memperbarui dari 2.15
+
+Dashboard 2.16 meneruskan pemeriksaan `php dapur periksa` dari modul yang dimuatnya (User dan Email, Aset, Berkas),
+sehingga bagian-bagian itu ikut tampil di laporan pemeriksaan inti dan website. Butuh adems/dapur-database 1.3,
+dapur-user 2.12, dapur-asset 1.3, dan dapur-berkas 1.4. Ubah `composer.local.json` menjadi
+`"adems/dapur-dashboard": "^2.16"`, jalankan `composer update "adems/*"` dari folder inti, lalu hapus cache
+konfigurasi. Tidak ada perubahan tabel.
+
 ## Memperbarui dari 2.13
 
 Dashboard 2.14 menambah kunci `'publik'` untuk halaman modul (tanpa login; dipakai alamat kalender Uang AdeMS 1.3)
