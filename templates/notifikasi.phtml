@@ -12,6 +12,22 @@
  */
 use AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan;
 use AdeMS\Dapur\Dashboard\Handler\NotifikasiHandler;
+// Jam mengikuti pilihan format jam akun (24/12) bila inti Dapur sudah punya tanggal()->jam() (2.14); waktu tetap
+// 'Y-m-d H:i[:s]' yang sudah dalam zona waktu tampilan. Teks lain ditulis apa adanya.
+$jamLokal = function (?string $w): string {
+    if ($w === null) {
+        return '';
+    }
+    try {
+        $t = $this->tanggal();
+        if (method_exists($t, 'jam') && preg_match('/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}(?::\d{2})?)$/', $w, $m) === 1) {
+            return $m[1] . ' ' . $t->jam($m[2], true);
+        }
+    } catch (\Throwable) {
+    }
+
+    return $w;
+};
 
 $this->headTitle('Notifikasi');
 $alamat = $this->url('dashboard.notifikasi');
@@ -67,7 +83,7 @@ $kembali = '<input type="hidden" name="kembali" value="' . $this->escapeHtmlAttr
 <?php if (! $r['dibaca']) : ?>
                         <span class="dashboard-titik" title="Belum dibaca"><span class="visually-hidden">Belum dibaca</span></span>
 <?php endif ?>
-                        <span class="ms-auto text-body-secondary text-end"><?= $this->escapeHtml($n->waktuTeks ?? $n->waktu) ?></span>
+                        <span class="ms-auto text-body-secondary text-end"><?= $this->escapeHtml($jamLokal($n->waktuTeks ?? $n->waktu)) ?></span>
                     </div>
                     <div class="d-flex align-items-baseline gap-2 mt-1">
                         <a class="text-reset text-decoration-none text-break stretched-link me-auto<?= $r['dibaca'] ? '' : ' fw-semibold' ?>" href="<?= $this->escapeHtmlAttr(NotifikasiHandler::alamatBuka($alamat, $r['kunci'])) ?>"><?= $this->escapeHtml($n->judul) ?></a>
