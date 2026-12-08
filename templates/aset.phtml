@@ -15,6 +15,22 @@
  * @var \AdeMS\Dapur\Asset\Aset|null $aset
  */
 use AdeMS\Dapur\Asset\Aset;
+// Jam mengikuti pilihan format jam akun (24/12) bila inti Dapur sudah punya tanggal()->jam() (2.14); waktu tetap
+// 'Y-m-d H:i[:s]' yang sudah dalam zona waktu tampilan. Teks lain ditulis apa adanya.
+$jamLokal = function (?string $w): string {
+    if ($w === null) {
+        return '';
+    }
+    try {
+        $t = $this->tanggal();
+        if (method_exists($t, 'jam') && preg_match('/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}(?::\d{2})?)$/', $w, $m) === 1) {
+            return $m[1] . ' ' . $t->jam($m[2], true);
+        }
+    } catch (\Throwable) {
+    }
+
+    return $w;
+};
 
 $this->headTitle('Aset');
 $alamat = static fn (array $q): string => '?' . http_build_query(array_filter($q, static fn ($v): bool => $v !== null && $v !== ''));
@@ -382,7 +398,7 @@ $dasarQ = ['nama' => $a->nama, 'versi' => $this->versiDipilih];
 <?php endif ?>
                             </td>
                             <td class="text-end small text-nowrap"><?= $this->escapeHtml($f['ukuranTeks']) ?></td>
-                            <td class="small text-nowrap d-none d-md-table-cell"><?= $this->escapeHtml($f['diubahTeks']) ?></td>
+                            <td class="small text-nowrap d-none d-md-table-cell"><?= $this->escapeHtml($jamLokal($f['diubahTeks'])) ?></td>
                             <td class="text-end text-nowrap">
 <?php if ($this->bisaUbahIsi) : ?>
                                 <form method="post" class="d-inline aset-ganti-nama"><?= $csrf ?><input type="hidden" name="aksi" value="ganti_nama"><input type="hidden" name="nama" value="<?= $this->escapeHtmlAttr($a->nama) ?>"><input type="hidden" name="versi" value="<?= $this->escapeHtmlAttr((string) $this->versiDipilih) ?>"><input type="hidden" name="folder" value="<?= $this->escapeHtmlAttr($this->folder) ?>"><input type="hidden" name="jalur" value="<?= $this->escapeHtmlAttr($f['jalur']) ?>"><input type="hidden" name="nama_baru" value="">
@@ -453,7 +469,7 @@ $dasarQ = ['nama' => $a->nama, 'versi' => $this->versiDipilih];
                     <tbody>
 <?php foreach ($this->riwayat as $r) : ?>
                         <tr>
-                            <td class="text-nowrap small"><?= $this->escapeHtml($r['waktu']) ?></td>
+                            <td class="text-nowrap small"><?= $this->escapeHtml($jamLokal($r['waktu'])) ?></td>
                             <td class="text-nowrap small"><?= $this->escapeHtml($r['peristiwa']) ?></td>
                             <td class="small"><?= $this->escapeHtml($r['keterangan']) ?></td>
                             <td class="small"><?= $this->escapeHtml($r['pelaku']) ?></td>
