@@ -82,7 +82,11 @@ final class ConfigProvider
                 ],
             ],
             // Skema tabel user ikut terdaftar, agar `php dapur pasang` memasangnya (adems/dapur-database).
-            'dapur'        => ['skema' => [...($user['dapur']['skema'] ?? []), ...$aset['dapur']['skema'], ...$berkas['dapur']['skema']]],
+            // Skema (`php dapur pasang`) dan pemeriksaan (`php dapur periksa`) modul yang ikut dimuat dashboard.
+            'dapur'        => [
+                'skema'   => [...($user['dapur']['skema'] ?? []), ...$aset['dapur']['skema'], ...$berkas['dapur']['skema']],
+                'periksa' => [...($user['dapur']['periksa'] ?? []), ...($aset['dapur']['periksa'] ?? []), ...($berkas['dapur']['periksa'] ?? [])],
+            ],
             'templates'    => [
                 'paths' => $user['templates']['paths'] + $berkas['templates']['paths'] + [
                     'dashboard' => [dirname(__DIR__) . '/templates'],
