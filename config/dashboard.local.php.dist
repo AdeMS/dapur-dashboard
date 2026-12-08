@@ -1,0 +1,42 @@
+<?php
+
+/**
+ * Contoh pengaturan Dashboard Dapur AdeMS.
+ *
+ * Untuk dashboard di INTI, salin ke folder inti Dapur:
+ *
+ *     cp vendor/adems/dapur-dashboard/config/dashboard.local.php.dist config/autoload/dashboard.local.php
+ *
+ * Untuk dashboard di WEBSITE tertentu (modul AdeMS\Dapur\Dashboard\ConfigProvider di 'modul' website.php), salin ke
+ * config/autoload milik website itu, mis. agar dashboard tampil di akar website: 'alamat_dasar' => '/'.
+ *
+ * File *.local.php diabaikan Git. Semua kunci boleh dihapus: tanpa file ini modul memakai nilai bawaan.
+ * File ini tidak berisi kata sandi, jadi izin biasa (mis. 664) cukup; pastikan web server bisa membacanya.
+ * Sesudah mengubah file ini, hapus cache konfigurasi: composer clear-config-cache
+ */
+
+declare(strict_types=1);
+
+return [
+    'dashboard' => [
+        // Alamat dashboard. Bawaan: '/dashboard' di website, '/' di dashboard utama inti.
+        // '/' membuat dashboard (dan halaman modul seperti Uang AdeMS) tampil di akar website.
+        // 'alamat_dasar' => '/dashboard',
+
+        // Detik tanpa aktivitas sebelum user dikeluarkan (paling sedikit 60). Tidak berlaku untuk perangkat
+        // yang diingat lewat "Ingat saya".
+        // 'batas_diam' => 3600,
+
+        // Template tata letak halaman dashboard. Modul boleh memberi tata letak sendiri (mis. 'uang::layout').
+        // 'layout' => 'layout::default',
+
+        // Template kerangka (menu samping + isi). Modul boleh membungkus kerangka bawaan.
+        // 'kerangka' => 'dashboard::kerangka',
+
+        // Item menu tambahan. Halaman modul sebaiknya didaftarkan lewat 'halaman' di ConfigProvider modul
+        // (lihat README bagian "Menambahkan halaman dari modul lain").
+        // 'menu' => [
+        //     ['label' => 'Laporan', 'rute' => 'laporan', 'ikon' => 'bar-chart'],
+        // ],
+    ],
+];
