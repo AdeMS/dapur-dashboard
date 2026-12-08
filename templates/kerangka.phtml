@@ -20,6 +20,22 @@
  * @var string $tokenCsrf
  * @var string $fieldCsrf
  */
+// Jam mengikuti pilihan format jam akun (24/12) bila inti Dapur sudah punya tanggal()->jam() (2.14); waktu tetap
+// 'Y-m-d H:i[:s]' yang sudah dalam zona waktu tampilan. Teks lain ditulis apa adanya.
+$jamLokal = function (?string $w): string {
+    if ($w === null) {
+        return '';
+    }
+    try {
+        $t = $this->tanggal();
+        if (method_exists($t, 'jam') && preg_match('/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}(?::\d{2})?)$/', $w, $m) === 1) {
+            return $m[1] . ' ' . $t->jam($m[2], true);
+        }
+    } catch (\Throwable) {
+    }
+
+    return $w;
+};
 ?>
 <?php $this->placeholder('menu-samping')->captureStart() ?>
 <?php $kelompok = null ?>
@@ -107,7 +123,7 @@ ob_start();
                                                 <span class="ms-auto text-body-secondary text-nowrap"><?= $this->escapeHtml($x->nilai ?? '') ?></span>
                                             </div>
                                             <div class="text-truncate mt-1<?= $r['dibaca'] ? '' : ' fw-semibold' ?>"><?= $this->escapeHtml($x->judul) ?></div>
-                                            <div class="text-truncate text-body-secondary"><?= $this->escapeHtml($x->keterangan !== '' ? $x->keterangan : ($x->waktuTeks ?? $x->waktu)) ?></div>
+                                            <div class="text-truncate text-body-secondary"><?= $this->escapeHtml($x->keterangan !== '' ? $x->keterangan : $jamLokal($x->waktuTeks ?? $x->waktu)) ?></div>
                                         </a>
 <?php endforeach ?>
                                     </div>
