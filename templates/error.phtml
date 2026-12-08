@@ -14,6 +14,22 @@
  * @var string $zonaWaktu
  * @var int $jumlahMaks
  */
+// Jam mengikuti pilihan format jam akun (24/12) bila inti Dapur sudah punya tanggal()->jam() (2.14); waktu tetap
+// 'Y-m-d H:i[:s]' yang sudah dalam zona waktu tampilan. Teks lain ditulis apa adanya.
+$jamLokal = function (?string $w): string {
+    if ($w === null) {
+        return '';
+    }
+    try {
+        $t = $this->tanggal();
+        if (method_exists($t, 'jam') && preg_match('/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}(?::\d{2})?)$/', $w, $m) === 1) {
+            return $m[1] . ' ' . $t->jam($m[2], true);
+        }
+    } catch (\Throwable) {
+    }
+
+    return $w;
+};
 $this->headTitle('Pesan Error');
 $alamat = $this->url('dashboard.error');
 ?>
@@ -69,7 +85,7 @@ $alamat = $this->url('dashboard.error');
         <h2 class="accordion-header">
             <button class="accordion-button<?= $this->kode !== null ? '' : ' collapsed' ?>" type="button" data-bs-toggle="collapse" data-bs-target="#error-<?= (int) $i ?>" aria-expanded="<?= $this->kode !== null ? 'true' : 'false' ?>" aria-controls="error-<?= (int) $i ?>">
                 <span class="d-flex flex-column flex-md-row gap-md-3 w-100 me-2">
-                    <span class="text-nowrap small"><?php if ($e['baru']) : ?><span class="badge text-bg-danger me-1 dashboard-error-baru">belum dibaca</span><?php endif ?><code><?= $this->escapeHtml((string) ($e['kode'] ?? '')) ?></code> <?= $this->escapeHtml($e['waktuSetempat']) ?></span>
+                    <span class="text-nowrap small"><?php if ($e['baru']) : ?><span class="badge text-bg-danger me-1 dashboard-error-baru">belum dibaca</span><?php endif ?><code><?= $this->escapeHtml((string) ($e['kode'] ?? '')) ?></code> <?= $this->escapeHtml($jamLokal($e['waktuSetempat'])) ?></span>
                     <span class="text-truncate"><span class="badge text-bg-danger me-1"><?= $this->escapeHtml((string) ($e['status'] ?? '')) ?></span><?= $this->escapeHtml((string) ($e['host'] ?? '') . ($e['alamat'] ?? '')) ?></span>
                 </span>
             </button>
