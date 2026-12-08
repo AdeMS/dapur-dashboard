@@ -398,7 +398,14 @@ ditulis web server agar file bisa diunggah.
 
 ## Pengaturan
 
-Tulis di `config/autoload/*.php`, milik inti atau milik website:
+Tulis di `config/autoload/*.php`, milik inti atau milik website. Contoh lengkap dengan penjelasan tiap kunci ada di
+[`config/dashboard.local.php.dist`](config/dashboard.local.php.dist):
+
+```bash
+cp vendor/adems/dapur-dashboard/config/dashboard.local.php.dist config/autoload/dashboard.local.php
+```
+
+Ringkasnya:
 
 ```php
 return [
