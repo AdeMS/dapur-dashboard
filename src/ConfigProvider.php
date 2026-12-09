@@ -128,7 +128,7 @@ final class ConfigProvider
                 // Halaman modul lain merender di kerangka dashboard lewat interface PenyajiHalaman (adems/dapur-user),
                 // jadi modul tidak perlu mengenal kelas Tampilan.
                 'aliases'    => [PenyajiHalaman::class => Tampilan::class],
-                // Route /asset/... dan pengirim file aset ikut terdaftar (aman bila modul aset juga dimuat sendiri).
+                // Route /aset/... dan pengirim file aset ikut terdaftar (aman bila modul aset juga dimuat sendiri).
                 'delegators' => [
                     Application::class => [...$aset['dependencies']['delegators'][Application::class], RuteDelegator::class],
                 ] + $aset['dependencies']['delegators'],
