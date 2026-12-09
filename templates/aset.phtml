@@ -63,7 +63,7 @@ $sumberBadge = [
             </div>
 <?php else : ?>
             <h1 class="h4 mb-0">Aset</h1>
-            <div class="small text-body-secondary">File CSS, JavaScript, gambar, font, dan dokumen yang dilayani di <code>/asset/&lt;vendor&gt;/&lt;aplikasi&gt;/</code>.</div>
+            <div class="small text-body-secondary">File CSS, JavaScript, gambar, font, dan dokumen yang dilayani di <code>/aset/&lt;vendor&gt;/&lt;aplikasi&gt;/</code>.</div>
 <?php endif ?>
         </div>
     </div>
@@ -149,7 +149,7 @@ $sumberBadge = [
                 <div class="col-md-4">
                     <label class="form-label" for="aset-nama">Nama</label>
                     <input class="form-control" id="aset-nama" name="nama_baru" required maxlength="101" pattern="[a-z0-9][a-z0-9._\-]{0,49}/[a-z0-9][a-z0-9._\-]{0,49}" placeholder="vendor/aplikasi">
-                    <div class="form-text">Huruf kecil, mis. <code>adems/uang</code>. Alamatnya: <code>/asset/adems/uang/...</code></div>
+                    <div class="form-text">Huruf kecil, mis. <code>adems/uang</code>. Alamatnya: <code>/aset/adems/uang/...</code></div>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label" for="aset-jenis">Jenis</label>
@@ -350,7 +350,7 @@ $terkunci = $a->terkunci();
                     </tbody>
                 </table>
             </div>
-            <p class="small text-body-secondary mt-2 mb-0">Pilihan di file konfigurasi website (<code>'asset' =&gt; ['versi' =&gt; [...]]</code>) menang atas pilihan di sini.</p>
+            <p class="small text-body-secondary mt-2 mb-0">Pilihan di file konfigurasi website (<code>'aset' =&gt; ['versi' =&gt; [...]]</code>) menang atas pilihan di sini.</p>
         </div>
     </div>
 <?php endif ?>
