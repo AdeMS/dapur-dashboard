@@ -29,7 +29,7 @@
     ],
     "require": {
         "php": "~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0",
-        "adems/dapur-aset": "^1.4",
+        "adems/dapur-aset": "^1.5",
         "adems/dapur-berkas": "^1.4",
         "adems/dapur-database": "^1.3",
         "adems/dapur-user": "^2.12",
