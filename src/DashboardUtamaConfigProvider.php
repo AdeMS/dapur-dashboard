@@ -36,7 +36,7 @@ final class DashboardUtamaConfigProvider
             'kelompok' => 'Pengaturan',
         ]]);
 
-        // Aset (adems/dapur-asset) dikelola di dashboard utama, khusus admin super.
+        // Aset (adems/dapur-aset) dikelola di dashboard utama, khusus admin super.
         $config['dashboard']['menu'][] = [
             'label'    => 'Aset',
             'rute'     => 'dashboard.aset',
