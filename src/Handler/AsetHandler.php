@@ -184,7 +184,7 @@ final class AsetHandler implements RequestHandlerInterface
 
         // Alamat publik file: hanya untuk versi terbit (atau aset tanpa versi).
         $terbuka = ! $aset->berversi || ($versiDipilih !== null && $aset->versi[$versiDipilih]->terbit);
-        $dasarUrl = '/asset/' . $aset->nama . '/' . ($aset->berversi && $versiDipilih !== null ? rawurlencode($versiDipilih) . '/' : '');
+        $dasarUrl = '/aset/' . $aset->nama . '/' . ($aset->berversi && $versiDipilih !== null ? rawurlencode($versiDipilih) . '/' : '');
         foreach ($isi as &$f) {
             $f['ukuranTeks'] = $f['folder'] ? '' : Penyimpanan::ukuranTeks($f['ukuran']);
             $f['diubahTeks'] = (new DateTimeImmutable('@' . $f['diubah']))->setTimezone($this->zonaWaktu)->format('Y-m-d H:i');
@@ -262,10 +262,10 @@ final class AsetHandler implements RequestHandlerInterface
     {
         $folder = $this->pengaturan->folder;
         if (! is_dir($folder)) {
-            return "Folder aset belum ada: buat folder data/asset di inti Dapur, lalu beri hak tulis untuk web server (grup web server, izin 2770).";
+            return "Folder aset belum ada: buat folder data/aset di inti Dapur, lalu beri hak tulis untuk web server (grup web server, izin 2770).";
         }
 
-        return is_writable($folder) ? null : 'Folder aset (data/asset) belum bisa ditulis web server: beri hak tulis untuk grup web server (izin 2770).';
+        return is_writable($folder) ? null : 'Folder aset (data/aset) belum bisa ditulis web server: beri hak tulis untuk grup web server (izin 2770).';
     }
 
     private function kirim(ServerRequestInterface $request, User $user): ResponseInterface
