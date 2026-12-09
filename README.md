@@ -11,7 +11,7 @@ Dapur, atau sebagai dashboard milik satu website.
 - [adems/dapur-user](https://github.com/AdeMS/dapur-user) 2.7 (ikut terpasang otomatis, bersama
   [adems/dapur-email](https://github.com/AdeMS/dapur-email),
   [adems/dapur-database](https://github.com/AdeMS/dapur-database),
-  [adems/dapur-asset](https://github.com/AdeMS/dapur-asset), dan
+  [adems/dapur-aset](https://github.com/AdeMS/dapur-aset), dan
   [adems/dapur-berkas](https://github.com/AdeMS/dapur-berkas))
 - Dapur AdeMS 2.11 atau lebih baru agar Bootstrap di layout bisa dipilih versinya per website lewat halaman Aset
   (pada inti yang lebih lama, layout tetap memakai Bootstrap bawaan)
@@ -375,7 +375,7 @@ bisa ditulis web server.
 ### Aset
 
 Halaman **Aset** (`/aset`, kelompok menu Pengaturan) hanya ada di dashboard utama dan hanya untuk admin super. Isinya
-memakai modul [adems/dapur-asset](https://github.com/AdeMS/dapur-asset) (lihat README-nya untuk konsep sumber, versi,
+memakai modul [adems/dapur-aset](https://github.com/AdeMS/dapur-aset) (lihat README-nya untuk konsep sumber, versi,
 dan akses):
 
 - daftar semua aset: dari Composer (mis. Bootstrap), dari file konfigurasi, dan dari dashboard;
@@ -427,6 +427,12 @@ return [
 
 Website bisa memakai database sendiri lewat `config/autoload/*.local.php` miliknya. Untuk dashboard yang sama
 sekali berbeda, buat modul sendiri di folder `module/` website tanpa paket ini.
+
+## Memperbarui dari 2.16.0
+
+Dashboard 2.16.1 memakai modul aset dengan nama barunya, `adems/dapur-aset` 1.4 (dulu `adems/dapur-asset`; isi dan
+cara kerjanya sama). Jalankan `composer update "adems/*"` dari folder inti, lalu hapus cache konfigurasi. Composer
+mengganti `vendor/adems/dapur-asset/` dengan `vendor/adems/dapur-aset/`. Tidak ada perubahan tabel.
 
 ## Memperbarui dari 2.15
 
