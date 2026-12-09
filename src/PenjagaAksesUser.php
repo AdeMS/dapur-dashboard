@@ -12,7 +12,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * Pemeriksa aset ber-akses "login" (adems/dapur-asset): pengunjung harus sedang login di website ini lewat dashboard
+ * Pemeriksa aset ber-akses "login" (adems/dapur-aset): pengunjung harus sedang login di website ini lewat dashboard
  * dan punya akses ke website ini. Session hanya dibaca (tidak diubah dan tidak memperpanjang waktu login), dan tidak
  * ada cookie baru yang dikirim.
  */
