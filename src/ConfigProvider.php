@@ -122,7 +122,7 @@ final class ConfigProvider
                     Beranda\PemberitahuanDatabase::class,
                     Handler\WebsiteHandler::class,
                     Handler\AsetHandler::class,
-                    // Aset ber-akses "login" (adems/dapur-asset) diperiksa dengan login dashboard.
+                    // Aset ber-akses "login" (adems/dapur-aset) diperiksa dengan login dashboard.
                     PenjagaAkses::class,
                 ], PabrikLayanan::class),
                 // Halaman modul lain merender di kerangka dashboard lewat interface PenyajiHalaman (adems/dapur-user),
