@@ -61,9 +61,13 @@ $sumberBadge = [
 <?php endif ?>
                 <?= $this->escapeHtml($this->aset->keterangan) ?>
             </div>
+            <div class="small text-body-secondary mt-1">
+                <i class="bi bi-folder2 me-1" aria-hidden="true"></i><?= ($this->folderUnggah ?? null) !== null ? 'Berkas bawaan di' : 'Berkasnya di' ?> <code class="aset-nama"><?= $this->escapeHtml((string) ($this->folderAsal ?? '')) ?></code><?php if (($this->folderUnggah ?? null) !== null) : ?>; versi tambahan dari dashboard di <code class="aset-nama"><?= $this->escapeHtml($this->folderUnggah) ?></code><?php endif ?>
+
+            </div>
 <?php else : ?>
             <h1 class="h4 mb-0">Aset</h1>
-            <div class="small text-body-secondary">File CSS, JavaScript, gambar, font, dan dokumen yang dilayani di <code>/aset/&lt;vendor&gt;/&lt;aplikasi&gt;/</code>.</div>
+            <div class="small text-body-secondary">File CSS, JavaScript, gambar, font, dan dokumen yang dilayani di <code>/aset/&lt;vendor&gt;/&lt;aplikasi&gt;/</code>, termasuk aset bawaan inti dan modul. Di bawah nama tiap aset tertulis folder tempat berkasnya berada di server.</div>
 <?php endif ?>
         </div>
     </div>
@@ -94,7 +98,7 @@ $sumberBadge = [
     <div class="card mb-4">
         <div class="card-body">
             <form method="get" class="d-flex gap-2 mb-3" role="search">
-                <input class="form-control" type="search" name="cari" maxlength="100" value="<?= $this->escapeHtmlAttr($this->cari) ?>" placeholder="Cari aset (nama, keterangan, paket)" aria-label="Cari aset">
+                <input class="form-control" type="search" name="cari" maxlength="100" value="<?= $this->escapeHtmlAttr($this->cari) ?>" placeholder="Cari aset (nama, keterangan, paket, folder)" aria-label="Cari aset">
                 <button class="btn btn-outline-success text-nowrap"><i class="bi bi-search"></i><span class="d-none d-md-inline ms-1">Cari</span></button>
             </form>
 <?php if ($this->cari !== '') : ?>
@@ -114,6 +118,7 @@ $sumberBadge = [
 <?php if ($a['keterangan'] !== '') : ?>
                                 <div class="small text-body-secondary"><?= $this->escapeHtml($a['keterangan']) ?></div>
 <?php endif ?>
+                                <div class="small text-body-secondary" title="Folder tempat berkas aset ini berada di server"><i class="bi bi-folder2 me-1" aria-hidden="true"></i><code class="text-body-secondary" style="word-break: break-all"><?= $this->escapeHtml($a['folderAsal']) ?></code></div>
                             </td>
                             <td><span class="badge <?= $sumberBadge[$a['sumber']][1] ?>" title="<?= $this->escapeHtmlAttr($a['sumberTeks']) ?>"><?= $this->escapeHtml($sumberBadge[$a['sumber']][0]) ?></span></td>
                             <td><?= $a['akses'] === Aset::LOGIN ? '<span class="badge text-bg-warning">Wajib login</span>' : 'Publik' ?></td>
