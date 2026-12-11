@@ -162,6 +162,10 @@ lonceng), dan muncul di menu samping. Daftarkan di ConfigProvider modul itu:
 ],
 ```
 
+- **`menu`** boleh diberi `'induk' => '<nama rute menu lain>'`: item itu tampil menjorok tepat di bawah menu induknya
+  dan ikut kelompoknya (satu tingkat saja), misalnya Impor di bawah Aset. Induknya mendapat panah untuk menutup dan
+  membuka isinya seperti folder (diingat di browser; menu yang isinya sedang dibuka selalu terbuka). Bila induknya
+  tidak ada atau tidak boleh dilihat user itu, item tampil sebagai menu biasa.
 - **`jalur`** relatif terhadap alamat dashboard. Bila dashboard website memakai `'alamat_dasar' => '/'`, halaman
   modul berada langsung di akar website (`/transaksi`). Jalur boleh memakai parameter rute
   ([FastRoute](https://docs.mezzio.dev/mezzio/v3/features/router/fast-route/)), misalnya `{kode:[0-9A-Za-z]{22}}`.
@@ -378,7 +382,9 @@ Halaman **Aset** (`/aset`, kelompok menu Pengaturan) hanya ada di dashboard utam
 memakai modul [adems/dapur-aset](https://github.com/AdeMS/dapur-aset) (lihat README-nya untuk konsep sumber, versi,
 dan akses):
 
-- daftar semua aset: dari Composer (mis. Bootstrap), dari file konfigurasi, dan dari dashboard;
+- daftar semua aset: dari Composer (Bootstrap, aset bawaan inti dan modul), dari file konfigurasi, dan dari dashboard.
+  Di bawah nama tiap aset tertulis **folder tempat berkasnya berada di server** (mis. `vendor/adems/kabel/aset`), dan
+  kotak cari juga mencari nama folder itu;
 - **Tambah aset** `vendor/aplikasi`, berversi atau tanpa versi, publik atau wajib login;
 - **Versi**: buat versi baru (kosong atau salinan versi lain), unggah filenya, lalu **Terbitkan**. Isi versi yang sudah
   terbit dikunci; **Jadikan bawaan** memilih versi bawaan aset;
