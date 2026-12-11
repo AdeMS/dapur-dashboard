@@ -114,7 +114,7 @@ final class AsetHandler implements RequestHandlerInterface
         $baris = [];
         $semua = $this->katalog->semua();
         foreach ($semua as $aset) {
-            if ($cari !== '' && mb_stripos($aset->nama . ' ' . $aset->keterangan . ' ' . ($aset->paket ?? ''), $cari) === false) {
+            if ($cari !== '' && mb_stripos($aset->nama . ' ' . $aset->keterangan . ' ' . ($aset->paket ?? '') . ' ' . Lingkup::jalurTampil($aset->folderAsal()), $cari) === false) {
                 continue;
             }
 
@@ -128,6 +128,8 @@ final class AsetHandler implements RequestHandlerInterface
                 'versi'      => $aset->berversi ? $this->katalog->versiUntuk($aset) : null,
                 'jumlahVersi' => count($aset->versi),
                 'keterangan' => $aset->keterangan,
+                // Folder tempat berkas bawaannya berada (mis. vendor/adems/kabel/aset), agar mudah dicari di server.
+                'folderAsal' => Lingkup::jalurTampil($aset->folderAsal()),
             ];
         }
 
@@ -196,6 +198,9 @@ final class AsetHandler implements RequestHandlerInterface
             'mode'          => 'aset',
             'aset'          => $aset,
             'sumberTeks'    => KelolaAset::sumberTeks($aset),
+            'folderAsal'    => Lingkup::jalurTampil($aset->folderAsal()),
+            // Aset bawaan paket yang berversi juga punya folder unggahan untuk versi tambahan dari dashboard.
+            'folderUnggah'  => $aset->sumber === Aset::SUMBER_COMPOSER && $aset->berversi ? Lingkup::jalurTampil($aset->folder) : null,
             'versiBaris'    => $versiBaris,
             'versiTerbit'   => $aset->versiTerbit(),
             'versiDipakai'  => $this->katalog->versiUntuk($aset),
