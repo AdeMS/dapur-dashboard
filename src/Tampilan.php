@@ -116,14 +116,36 @@ final class Tampilan implements PenyajiHalaman
      * berarti admin mana pun (admin super atau admin web). Item dikumpulkan per kelompok, dengan urutan kelompok
      * menurut kemunculan pertamanya, agar item tambahan dari website masuk ke kelompok yang sama.
      *
-     * @return list<array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string}>
+     * @return list<array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, anak: bool, punyaAnak?: bool, induk: ?string}>
      */
     private function menu(mixed $peran): array
     {
+        $boleh = array_values(array_filter(
+            $this->pengaturan->menu,
+            static fn (array $item): bool => Pengaturan::boleh($item['peran'], $peran),
+        ));
+
+        // Item ber-'induk' tampil menjorok tepat di bawah induknya dan ikut kelompok induk itu. Induk yang tidak ada
+        // (atau tidak boleh dilihat user ini, atau juga anak) membuat item tampil sebagai menu biasa.
+        $induk = [];
+        foreach ($boleh as $item) {
+            if (($item['induk'] ?? null) === null) {
+                $induk[$item['rute']] = true;
+            }
+        }
+        $anak = [];
+        foreach ($boleh as $i => $item) {
+            if (($item['induk'] ?? null) !== null && isset($induk[$item['induk']])) {
+                $anak[$item['induk']][] = ['anak' => true] + $item;
+                unset($boleh[$i]);
+            }
+        }
+
         $kelompok = [];
-        foreach ($this->pengaturan->menu as $item) {
-            if (Pengaturan::boleh($item['peran'], $peran)) {
-                $kelompok[$item['kelompok']][] = $item;
+        foreach ($boleh as $item) {
+            $kelompok[$item['kelompok']][] = ['anak' => false, 'punyaAnak' => isset($anak[$item['rute']])] + $item;
+            foreach ($anak[$item['rute']] ?? [] as $a) {
+                $kelompok[$item['kelompok']][] = ['kelompok' => $item['kelompok']] + $a;
             }
         }
 
