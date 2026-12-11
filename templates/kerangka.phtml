@@ -45,10 +45,14 @@ $jamLokal = function (?string $w): string {
 <?php $kelompok = $item['kelompok'] ?>
 <?php endif ?>
 <?php $aktif = $item['rute'] === $this->ruteAktif ?>
-                                        <li class="nav-item">
-                                            <a class="nav-link<?= $aktif ? ' active' : '' ?>" href="<?= $this->escapeHtmlAttr($this->url($item['rute'])) ?>"<?= $aktif ? ' aria-current="page"' : '' ?>>
+<?php $anak = ($item['anak'] ?? false) === true; $induk = ($item['punyaAnak'] ?? false) === true; ?>
+                                        <li class="nav-item<?= $anak ? ' dashboard-menu-anak ms-3' : '' ?><?= $induk ? ' dashboard-menu-induk position-relative' : '' ?>"<?= $anak ? ' data-menu-induk="' . $this->escapeHtmlAttr((string) $item['induk']) . '"' : '' ?><?= $anak && $aktif ? ' data-menu-aktif' : '' ?>>
+                                            <a class="nav-link<?= $anak ? ' py-1 small' : '' ?><?= $aktif ? ' active' : '' ?>" href="<?= $this->escapeHtmlAttr($this->url($item['rute'])) ?>"<?= $aktif ? ' aria-current="page"' : '' ?>>
                                                 <i class="bi bi-<?= $this->escapeHtmlAttr($item['ikon']) ?>"></i><?= $this->escapeHtml($item['label']) ?>
                                             </a>
+<?php if ($induk) : ?>
+                                            <button type="button" class="dashboard-menu-panah btn btn-sm btn-link link-secondary position-absolute top-50 end-0 translate-middle-y px-2" data-menu-panah="<?= $this->escapeHtmlAttr($item['rute']) ?>" aria-expanded="true" aria-label="Buka atau tutup isi menu <?= $this->escapeHtmlAttr($item['label']) ?>" title="Buka/tutup"><i class="bi bi-chevron-down"></i></button>
+<?php endif ?>
                                         </li>
 <?php endforeach ?>
 <?php $this->placeholder('menu-samping')->captureEnd() ?>
@@ -145,6 +149,38 @@ ob_start();
 ]) ?>
 <?php endif ?>
 <?= $this->isi ?>
+<style>
+/* Menu berinduk (mis. Impor di bawah Aset): panah di kanan induk membuka dan menutup isinya, seperti folder. */
+.dashboard-menu-anak[data-tutup] { display: none; }
+.dashboard-menu-panah .bi { display: inline-block; transition: transform .15s ease; }
+.dashboard-menu-panah[aria-expanded=false] .bi { transform: rotate(-90deg); }
+.dashboard-menu-induk > .nav-link { padding-right: 2.25rem; }
+</style>
+<script>
+// Buka/tutup menu berinduk. Hanya panah yang membuka atau menutup; nama menunya tetap membuka halamannya. Keadaan
+// diingat di browser ini; menu yang isinya sedang dibuka selalu terbuka.
+(() => {
+    const KUNCI = 'dashboard-menu-tutup';
+    let tutup = {};
+    try { tutup = JSON.parse(localStorage.getItem(KUNCI) || '{}') || {}; } catch (e) { tutup = {}; }
+    const anak = (rute) => Array.from(document.querySelectorAll('.dashboard-menu-anak')).filter((li) => li.dataset.menuInduk === rute);
+    const atur = (tombol, ditutup) => {
+        tombol.setAttribute('aria-expanded', ditutup ? 'false' : 'true');
+        anak(tombol.dataset.menuPanah).forEach((li) => li.toggleAttribute('data-tutup', ditutup));
+    };
+    document.querySelectorAll('[data-menu-panah]').forEach((tombol) => {
+        const rute = tombol.dataset.menuPanah;
+        atur(tombol, tutup[rute] === true && !anak(rute).some((li) => li.hasAttribute('data-menu-aktif')));
+        tombol.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            const ditutup = tombol.getAttribute('aria-expanded') === 'true';
+            atur(tombol, ditutup);
+            if (ditutup) { tutup[rute] = true; } else { delete tutup[rute]; }
+            try { localStorage.setItem(KUNCI, JSON.stringify(tutup)); } catch (e) { /* penyimpanan dimatikan */ }
+        });
+    });
+})();
+</script>
 <script>
     // Saringan modul di dropdown lonceng (hanya menyembunyikan baris; "Lihat semua" membuka halaman Notifikasi).
     document.addEventListener('click', (e) => {
