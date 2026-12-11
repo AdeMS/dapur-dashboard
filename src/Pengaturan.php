@@ -38,7 +38,7 @@ final class Pengaturan
 
     private const METODE = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
-    /** @var list<array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, urutan: int}> */
+    /** @var list<array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, urutan: int, induk: ?string}> */
     public readonly array $menu;
 
     /**
@@ -221,6 +221,8 @@ final class Pengaturan
                 ? trim($item['kelompok'])
                 : self::KELOMPOK_BAWAAN,
             'urutan'   => is_int($item['urutan'] ?? null) ? $item['urutan'] : self::URUTAN_BAWAAN,
+            // Nama rute menu induknya: item tampil menjorok tepat di bawah induk itu (satu tingkat saja).
+            'induk'    => is_string($item['induk'] ?? null) && $item['induk'] !== '' && $item['induk'] !== $rute ? $item['induk'] : null,
         ];
     }
 
