@@ -5,7 +5,7 @@
  *
  * @var list<\AdeMS\Dapur\Dashboard\Beranda\Pemberitahuan> $pemberitahuan
  * @var list<array{nama: string, judul: string, lebar: string, ikon: string, tampil: bool, html: ?string}> $kartu
- * @var list<array{nama: string, judul: string, ikon: string, lebar: string, maks: int, pilihan: array<string, string>}> $ganda kartu berganda yang bisa ditambahkan
+ * @var list<array{nama: string, judul: string, ikon: string, lebar: string, maks: int, pilihan: array<string, string>, atributPilih?: array<string, string>, atributOpsi?: array<string, array<string, string>>}> $ganda kartu berganda yang bisa ditambahkan (atribut data-* tambahan dari modul, lihat Beranda::atributPilihan)
  * @var bool $bisaDiatur
  * @var string $alamatAtur
  * @var string $alamatKartu alamat satu kartu (GET ?nama=...), untuk tautan [data-kartu-muat] di dalam kartu
@@ -53,9 +53,10 @@
         <div class="d-flex flex-wrap align-items-center gap-2">
             <span class="small fw-semibold me-auto"><i class="bi bi-plus-circle me-1"></i>Tambah <?= $this->escapeHtml($g['judul']) ?> <span class="text-body-secondary fw-normal dapur-tambah-hitung"></span></span>
             <div class="input-group input-group-sm" style="max-width: 22rem">
-                <select class="form-select dapur-tambah-pilih" aria-label="Pilih untuk <?= $this->escapeHtmlAttr($g['judul']) ?>">
+<?php $atribut = fn (array $daftar): string => implode('', array_map(fn (string $n, string $v): string => ' ' . $n . '="' . $this->escapeHtmlAttr($v) . '"', array_keys($daftar), $daftar)) ?>
+                <select class="form-select dapur-tambah-pilih" aria-label="Pilih untuk <?= $this->escapeHtmlAttr($g['judul']) ?>"<?= $atribut($g['atributPilih'] ?? []) ?>>
 <?php foreach ($g['pilihan'] as $nilai => $label) : ?>
-                    <option value="<?= $this->escapeHtmlAttr((string) $nilai) ?>"><?= $this->escapeHtml($label) ?></option>
+                    <option value="<?= $this->escapeHtmlAttr((string) $nilai) ?>"<?= $atribut($g['atributOpsi'][(string) $nilai] ?? []) ?>><?= $this->escapeHtml($label) ?></option>
 <?php endforeach ?>
                 </select>
                 <button type="button" class="btn btn-outline-primary dapur-tambah-ok">Tambah</button>
