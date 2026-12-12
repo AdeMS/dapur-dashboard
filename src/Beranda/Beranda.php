@@ -177,7 +177,7 @@ final class Beranda
         $ganda = [];
         foreach ($this->pengaturan->kartu as $k) {
             if ($k['maks'] > 0 && Pengaturan::boleh($k['peran'], $peran)) {
-                $ganda[$k['nama']] = $k + ['pilihan' => $this->pilihan($k, $request)];
+                $ganda[$k['nama']] = $k + ['pilihan' => $this->pilihan($k, $request)] + $this->atributPilihan($k, $request);
             }
         }
 
@@ -278,6 +278,39 @@ final class Beranda
 
             return [];
         }
+    }
+
+    /**
+     * Atribut data-* tambahan untuk kotak pilihan kartu berganda, bila kelas kartunya menyediakan method
+     * atributPilihan($request): ['pilih' => [atribut => nilai], 'opsi' => [nilai pilihan => [atribut => nilai]]]. Dipakai
+     * modul untuk pemilih yang lebih kaya (mis. lembar pemilih akun Uang AdeMS). Hanya atribut data-* yang dipakai.
+     *
+     * @param array{nama: string, kelas: string} $k
+     * @return array{atributPilih: array<string, string>, atributOpsi: array<string, array<string, string>>}
+     */
+    private function atributPilihan(array $k, ServerRequestInterface $request): array
+    {
+        $hasil = ['atributPilih' => [], 'atributOpsi' => []];
+        try {
+            $kartu = $this->container->get($k['kelas']);
+            if (! is_object($kartu) || ! method_exists($kartu, 'atributPilihan')) {
+                return $hasil;
+            }
+            $a     = $kartu->atributPilihan($request);
+            $sahkan = static fn (mixed $daftar): array => is_array($daftar) ? array_filter(
+                array_map(static fn (mixed $v): string => is_scalar($v) ? (string) $v : '', $daftar),
+                static fn (string $v, mixed $nama): bool => is_string($nama) && preg_match('/^data-[a-z0-9-]{1,40}$/', $nama) === 1,
+                ARRAY_FILTER_USE_BOTH,
+            ) : [];
+            $hasil['atributPilih'] = $sahkan($a['pilih'] ?? []);
+            foreach (is_array($a['opsi'] ?? null) ? $a['opsi'] : [] as $nilai => $atribut) {
+                $hasil['atributOpsi'][(string) $nilai] = $sahkan($atribut);
+            }
+        } catch (Throwable $e) {
+            error_log("dapur-dashboard: atribut pilihan kartu beranda {$k['nama']} gagal: " . $e->getMessage());
+        }
+
+        return $hasil;
     }
 
     /** @param array{nama: string, judul: string, kelas: string, nilai?: ?string} $k */
