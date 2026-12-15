@@ -58,7 +58,7 @@ final class ConfigProvider
                 'menu'         => [
                     ['label' => 'Ringkasan', 'rute' => 'dashboard.ringkasan', 'ikon' => 'speedometer2'],
                     ['label' => 'Berkas', 'rute' => 'dashboard.berkas', 'ikon' => 'folder2-open', 'kelompok' => 'Alat'],
-                    // 'peran': menu hanya tampil untuk user dengan peran ini ('admin' = admin super atau admin web).
+                    // 'peran': menu hanya tampil untuk user dengan peran ini ('admin' = admin super atau admin website).
                     // 'kelompok': judul kelompok di menu samping (tanpa kunci ini: 'Dashboard').
                     // 'urutan': angka lebih kecil tampil lebih dulu (tanpa kunci ini: 100).
                     // User paling akhir di kelompok Pengaturan (110): menu pengaturan modul (bawaan 100) tampil sebelumnya.
