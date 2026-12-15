@@ -36,6 +36,7 @@ final class Tampilan implements PenyajiHalaman
         private readonly TemplateRendererInterface $renderer,
         private readonly Pengaturan $pengaturan,
         private readonly ?Lonceng $lonceng = null,
+        private readonly ?PenjagaIzin $penjaga = null,
     ) {
     }
 
@@ -55,7 +56,7 @@ final class Tampilan implements PenyajiHalaman
         $data += [
             'notifikasi'   => $user instanceof User ? $this->notifikasi($request) : null,
             'layout'       => $this->pengaturan->layout,
-            'menu'         => $this->menu($request->getAttribute(WajibMasukMiddleware::ATRIBUT_PERAN)),
+            'menu'         => $this->menu($request, $peran),
             'ruteAktif'    => $request->getAttribute(RouteResult::class)?->getMatchedRouteName() ?: null,
             'user'         => $user,
             'emailTampil'  => $request->getAttribute(WajibMasukMiddleware::ATRIBUT_EMAIL),
@@ -113,16 +114,17 @@ final class Tampilan implements PenyajiHalaman
 
     /**
      * Menu yang boleh dilihat user ini: item dengan 'peran' hanya tampil untuk peran tersebut. Peran 'admin'
-     * berarti admin mana pun (admin super atau admin web). Item dikumpulkan per kelompok, dengan urutan kelompok
+     * berarti admin mana pun (admin super atau admin website). Item dengan 'izin' hanya tampil bila PenjagaIzin membolehkan. Item dikumpulkan per kelompok, dengan urutan kelompok
      * menurut kemunculan pertamanya, agar item tambahan dari website masuk ke kelompok yang sama.
      *
      * @return list<array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, anak: bool, punyaAnak?: bool, induk: ?string}>
      */
-    private function menu(mixed $peran): array
+    private function menu(ServerRequestInterface $request, mixed $peran): array
     {
         $boleh = array_values(array_filter(
             $this->pengaturan->menu,
-            static fn (array $item): bool => Pengaturan::boleh($item['peran'], $peran),
+            fn (array $item): bool => Pengaturan::boleh($item['peran'], $peran)
+                && IzinHalamanMiddleware::boleh($this->penjaga, $request, $item['izin']),
         ));
 
         // Item ber-'induk' tampil menjorok tepat di bawah induknya dan ikut kelompok induk itu. Induk yang tidak ada
