@@ -46,6 +46,7 @@ final class PabrikLayanan
                 $c->get(TemplateRendererInterface::class),
                 $c->get(Pengaturan::class),
                 $c->get(Lonceng::class),
+                $c->has(PenjagaIzin::class) ? $c->get(PenjagaIzin::class) : null,
             ),
             Lonceng::class => new Lonceng(
                 $c->get(Pengaturan::class),
