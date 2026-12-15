@@ -171,8 +171,13 @@ lonceng), dan muncul di menu samping. Daftarkan di ConfigProvider modul itu:
   ([FastRoute](https://docs.mezzio.dev/mezzio/v3/features/router/fast-route/)), misalnya `{kode:[0-9A-Za-z]{22}}`.
 - **`jalur` kosong** menjadikan halaman itu beranda dashboard; halaman Ringkasan bawaan pindah ke `/ringkasan`
   dan tidak lagi tampil di menu (berandanya sudah menjadi ringkasan website itu; alamatnya tetap bisa dibuka). Hanya satu halaman yang boleh menjadi beranda.
-- **`peran`**: `'admin'` (admin super atau admin web), atau nama peran tertentu (`admin_super`, `admin_web`,
+- **`peran`**: `'admin'` (admin super atau admin website), atau nama peran tertentu (`admin_super`, `admin_web`,
   `anggota`). Tanpa kunci ini, semua user yang punya akses ke website boleh membuka halaman.
+- **`izin`**: nama izin modul, misalnya `'kabel.aset.impor'`, atau daftar nama bila cukup memiliki salah satunya. User tanpa izin itu tidak melihat menunya, dan alamat
+  halamannya dijawab 403. Dashboard tidak mengenal arti izin; ia bertanya ke layanan
+  `AdeMS\Dapur\Dashboard\PenjagaIzin` di container, yang disediakan
+  [adems/dapur-organisasi](https://github.com/AdeMS/dapur-organisasi). Tanpa layanan itu halamannya tertutup. Beranda
+  dan halaman publik tidak boleh memakai `izin`. Handler yang mengubah data tetap perlu memeriksa haknya sendiri.
 - **`urutan`** menu: angka lebih kecil tampil lebih dulu (bawaan 100). Menu dikelompokkan menurut `kelompok`,
   dengan urutan kelompok menurut kemunculan pertamanya.
   Menu **User** (dan Aset di dashboard utama) memakai urutan 110, jadi menu pengaturan dari modul dengan urutan bawaan
@@ -316,13 +321,13 @@ dibaca sendiri menerapkan `PenandaNotifikasi`. Tautan dan aksi hanya boleh berup
 ### Kelola user
 
 Menu **User** di dashboard, `/user` (dashboard utama) atau `/dashboard/user` (dashboard website), hanya tampil
-untuk admin super dan admin web. Di sana admin menambah user, mengubah peran (admin super atau anggota di
-dashboard utama; admin web atau anggota di website), mencabut akses, dan melihat aktivitas terakhir. Admin super
+untuk admin super dan admin website. Di sana admin menambah user, mengubah peran (admin super atau anggota di
+dashboard utama; admin website atau anggota di website), mencabut akses, dan melihat aktivitas terakhir. Admin super
 otomatis menjadi admin di dashboard semua website, tanpa perlu diberi akses satu per satu. Mengaktifkan dan menonaktifkan akun hanya ada di dashboard utama, karena akun berlaku di semua
 website. Rinciannya ada di [README dapur-user](https://github.com/AdeMS/dapur-user#kelola-user).
 
 Item menu bisa dibatasi untuk peran tertentu dengan kunci `'peran'`. Nilai `'admin'` berarti admin mana pun
-(admin super atau admin web); nilai lain, misalnya `'admin_super'` atau `'anggota'`, harus sama persis:
+(admin super atau admin website); nilai lain, misalnya `'admin_super'` atau `'anggota'`, harus sama persis:
 
 ```php
 'dashboard' => [
@@ -343,7 +348,7 @@ kelompoknya, dan judul kelompok yang tidak berisi item untuk user itu tidak dita
 
 ### Pesan Error
 
-Admin super dan admin web melihat ikon lonceng di navbar, di antara tombol layar penuh dan avatar. Angkanya menunjukkan jumlah error yang
+Admin super dan admin website melihat ikon lonceng di navbar, di antara tombol layar penuh dan avatar. Angkanya menunjukkan jumlah error yang
 belum dibaca oleh admin itu (lebih dari 99 ditampilkan "99+"). Dropdown-nya menampilkan 5 error terakhir, dengan
 label **belum dibaca**, dan tautan **Lihat semua**.
 
@@ -433,6 +438,12 @@ return [
 
 Website bisa memakai database sendiri lewat `config/autoload/*.local.php` miliknya. Untuk dashboard yang sama
 sekali berbeda, buat modul sendiri di folder `module/` website tanpa paket ini.
+
+## Memperbarui dari 2.18
+
+Halaman modul dan item menu boleh memakai kunci `'izin'` (lihat
+[Menambahkan halaman dari modul lain](#menambahkan-halaman-dari-modul-lain)). Halaman tanpa kunci itu tidak berubah, dan
+tidak perlu `php dapur pasang`.
 
 ## Memperbarui dari 2.16.0
 
@@ -594,7 +605,7 @@ tautan lama `/profil?tab=...` dialihkan ke sana. Halaman dashboard tampil paling
 
 Langkah dari 2.3 di atas juga berlaku (satu kali `composer update` dan `pasang` cukup). Perubahan dari 2.2 ke 2.3:
 
-Dashboard 2.3 memakai adems/dapur-user 2.0, yang mengganti peran `admin` dengan admin super dan admin web. Ubah
+Dashboard 2.3 memakai adems/dapur-user 2.0, yang mengganti peran `admin` dengan admin super dan admin website. Ubah
 `composer.local.json` menjadi `"adems/dapur-dashboard": "^2.5"`, lalu jalankan dari folder inti:
 
 ```bash
@@ -603,7 +614,7 @@ vendor/bin/dapur-user pasang
 ```
 
 lalu hapus cache konfigurasi. `pasang` membuat tabel `user_pengaturan` dan mengubah peran lama: admin di dashboard
-utama menjadi admin super, admin di website menjadi admin web. Perbarui juga inti ke Dapur AdeMS 2.9: tombol layar penuh dan lonceng
+utama menjadi admin super, admin di website menjadi admin website. Perbarui juga inti ke Dapur AdeMS 2.9: tombol layar penuh dan lonceng
 memakai placeholder `menu-alat` dari layout 2.9, dan lonceng memakai log error 2.9. Pengaturan menu `'peran' => 'admin'` tetap berlaku untuk admin super dan admin
 web.
 
