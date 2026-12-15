@@ -119,10 +119,66 @@ final class TampilanTest extends TestCase
             ['label' => 'User', 'rute' => 'b', 'kelompok' => 'Pengaturan'],
             ['label' => 'Laporan', 'rute' => 'c'],
         ]]));
-        $menu = (new \ReflectionMethod($tampilan, 'menu'))->invoke($tampilan, 'anggota');
+        $menu = (new \ReflectionMethod($tampilan, 'menu'))->invoke($tampilan, new \Laminas\Diactoros\ServerRequest(), 'anggota');
 
         self::assertSame(['a', 'c', 'b'], array_column($menu, 'rute'));
         self::assertSame(['Dashboard', 'Dashboard', 'Pengaturan'], array_column($menu, 'kelompok'));
+    }
+
+    public function testMenuDenganIzin(): void
+    {
+        $atur = new Pengaturan(['halaman' => [
+            ['rute' => 'uji.beranda', 'jalur' => '', 'handler' => 'H', 'menu' => ['label' => 'Beranda']],
+            ['rute' => 'uji.aset', 'jalur' => '/aset', 'handler' => 'H', 'izin' => 'uji.lihat', 'menu' => ['label' => 'Aset', 'izin' => null]],
+            ['rute' => 'uji.impor', 'jalur' => '/impor', 'handler' => 'H', 'izin' => ['uji.impor', 'uji.putuskan'], 'menu' => ['label' => 'Impor', 'induk' => 'uji.aset']],
+        ]]);
+        $penjaga = new class implements \AdeMS\Dapur\Dashboard\PenjagaIzin {
+            public function boleh(\Psr\Http\Message\ServerRequestInterface $request, string $izin): bool
+            {
+                return in_array($izin, (array) $request->getAttribute('izin'), true);
+            }
+        };
+        $menu = function (?\AdeMS\Dapur\Dashboard\PenjagaIzin $p, array $izin) use ($atur): array {
+            $t = new Tampilan($this->rendererKosong(), $atur, null, $p);
+
+            return array_column((new \ReflectionMethod($t, 'menu'))->invoke($t, (new \Laminas\Diactoros\ServerRequest())->withAttribute('izin', $izin), 'anggota'), 'rute');
+        };
+
+        self::assertSame(['uji.beranda', 'uji.aset', 'uji.impor'], $menu($penjaga, ['uji.lihat', 'uji.impor']));
+        self::assertSame(['uji.beranda', 'uji.aset', 'uji.impor'], $menu($penjaga, ['uji.lihat', 'uji.putuskan']));
+        self::assertSame(['uji.beranda', 'uji.aset'], $menu($penjaga, ['uji.lihat']));
+        self::assertSame(['uji.beranda'], $menu($penjaga, []));
+        self::assertSame(['uji.beranda'], $menu(null, ['uji.lihat']), 'Tanpa penjaga: tertutup.');
+
+        // Alamatnya sepakat dengan menunya.
+        $sesi   = new class implements \AdeMS\Dapur\User\Sesi {
+            public function ambil(string $kunci): mixed { return null; }
+            public function simpan(string $kunci, mixed $nilai): void {}
+            public function hapus(string $kunci): void {}
+            public function gantiId(): void {}
+            public function hancurkan(): void {}
+        };
+        $handler = new class implements \Psr\Http\Server\RequestHandlerInterface {
+            public function handle(\Psr\Http\Message\ServerRequestInterface $request): \Psr\Http\Message\ResponseInterface { return new \Laminas\Diactoros\Response\EmptyResponse(204); }
+        };
+        $minta = (new \Laminas\Diactoros\ServerRequest())->withAttribute(\AdeMS\Dapur\User\Sesi::class, $sesi);
+        $buka  = fn (?\AdeMS\Dapur\Dashboard\PenjagaIzin $p, array $izin): int => (new \AdeMS\Dapur\Dashboard\IzinHalamanMiddleware(['uji.impor', 'uji.putuskan'], new Tampilan($this->rendererKosong(), $atur, null, $p), $p))
+            ->process($minta->withAttribute('izin', $izin), $handler)->getStatusCode();
+        self::assertSame(204, $buka($penjaga, ['uji.impor']));
+        self::assertSame(204, $buka($penjaga, ['uji.putuskan']), 'Salah satu cukup.');
+        self::assertSame(403, $buka($penjaga, ['uji.lihat']));
+        self::assertSame(403, $buka(null, ['uji.impor']));
+    }
+
+    public function testBerandaDanHalamanPublikTidakBolehMemakaiIzin(): void
+    {
+        $atur = new Pengaturan(['halaman' => [
+            ['rute' => 'uji.beranda', 'jalur' => '', 'handler' => 'H', 'izin' => 'uji.lihat'],
+            ['rute' => 'uji.publik', 'jalur' => '/p', 'handler' => 'H', 'izin' => 'uji.lihat', 'publik' => true],
+            ['rute' => 'uji.aneh', 'jalur' => '/a', 'handler' => 'H', 'izin' => ['uji.lihat', 5]],
+            ['rute' => 'uji.kosong', 'jalur' => '/k', 'handler' => 'H', 'izin' => []],
+        ]]);
+        self::assertSame([], $atur->halaman);
     }
 
     private function rendererKosong(): TemplateRendererInterface
