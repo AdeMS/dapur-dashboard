@@ -38,13 +38,13 @@ final class Pengaturan
 
     private const METODE = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
-    /** @var list<array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, urutan: int, induk: ?string}> */
+    /** @var list<array{label: string, rute: string, ikon: string, peran: ?string, izin: ?list<string>, kelompok: string, urutan: int, induk: ?string}> */
     public readonly array $menu;
 
     /**
      * Halaman dari modul lain ('dashboard' => ['halaman' => [...]]), sudah diperiksa.
      *
-     * @var list<array{rute: string, jalur: string, handler: string, metode: list<string>, peran: ?string, publik: bool}>
+     * @var list<array{rute: string, jalur: string, handler: string, metode: list<string>, peran: ?string, izin: ?list<string>, publik: bool}>
      */
     public readonly array $halaman;
 
@@ -191,7 +191,7 @@ final class Pengaturan
 
     /**
      * Apakah user dengan peran ini boleh melihat menu atau halaman dengan syarat peran tersebut. Syarat null = semua
-     * user yang masuk; 'admin' = admin mana pun (admin super atau admin web); selain itu peran harus sama persis.
+     * user yang masuk; 'admin' = admin mana pun (admin super atau admin website); selain itu peran harus sama persis.
      */
     public static function boleh(?string $syarat, mixed $peran): bool
     {
@@ -204,7 +204,7 @@ final class Pengaturan
 
     /**
      * @param array<mixed> $item
-     * @return array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, urutan: int}|null
+     * @return array{label: string, rute: string, ikon: string, peran: ?string, izin: ?list<string>, kelompok: string, urutan: int}|null
      */
     private static function itemMenu(array $item, mixed $rute): ?array
     {
@@ -217,6 +217,8 @@ final class Pengaturan
             'rute'     => $rute,
             'ikon'     => is_string($item['ikon'] ?? null) ? $item['ikon'] : 'circle',
             'peran'    => is_string($item['peran'] ?? null) ? $item['peran'] : null,
+            // Izin modul yang dibutuhkan (dijawab PenjagaIzin); item tanpa izin itu disembunyikan.
+            'izin'     => self::daftarIzin($item['izin'] ?? null) ?: null,
             'kelompok' => is_string($item['kelompok'] ?? null) && trim($item['kelompok']) !== ''
                 ? trim($item['kelompok'])
                 : self::KELOMPOK_BAWAAN,
@@ -224,6 +226,14 @@ final class Pengaturan
             // Nama rute menu induknya: item tampil menjorok tepat di bawah induk itu (satu tingkat saja).
             'induk'    => is_string($item['induk'] ?? null) && $item['induk'] !== '' && $item['induk'] !== $rute ? $item['induk'] : null,
         ];
+    }
+
+    /** @return list<string> kosong bila tidak sah */
+    private static function daftarIzin(mixed $izin): array
+    {
+        $izin = is_array($izin) ? array_values($izin) : [$izin];
+
+        return array_filter($izin, static fn (mixed $i): bool => ! is_string($i) || $i === '') === [] ? $izin : [];
     }
 
     /**
@@ -290,10 +300,13 @@ final class Pengaturan
      * '/transaksi/{kode:[0-9A-Za-z]{22}}'); handler = nama layanan di container.
      *
      * 'publik' => true: halaman bisa dibuka tanpa login dan tanpa session (mis. kalender .ics untuk aplikasi lain);
-     * handler sendiri yang memeriksa haknya. Halaman publik tidak boleh menjadi beranda, memakai 'peran', atau 'menu'.
+     * handler sendiri yang memeriksa haknya. Halaman publik tidak boleh menjadi beranda, memakai 'peran', 'izin', atau 'menu'.
+     *
+     * 'izin' => '<nama izin>' atau daftar nama: halaman hanya untuk user yang memiliki izin itu (salah satu, bila daftar)
+     * menurut PenjagaIzin; menunya ikut disembunyikan. Beranda tidak boleh memakai 'izin', agar selalu ada halaman yang bisa dibuka sesudah masuk.
      *
      * @param array<mixed> $h
-     * @return array{rute: string, jalur: string, halaman: array{rute: string, jalur: string, handler: string, metode: list<string>, peran: ?string, publik: bool}, menu: ?array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string, urutan: int}}|null
+     * @return array{rute: string, jalur: string, halaman: array{rute: string, jalur: string, handler: string, metode: list<string>, peran: ?string, izin: ?list<string>, publik: bool}, menu: ?array{label: string, rute: string, ikon: string, peran: ?string, izin: ?list<string>, kelompok: string, urutan: int}}|null
      */
     private static function halaman(array $h): ?array
     {
@@ -316,19 +329,23 @@ final class Pengaturan
 
         $peran  = is_string($h['peran'] ?? null) ? $h['peran'] : null;
         $publik = ($h['publik'] ?? false) === true;
-        if ($publik && ($jalur === '' || $peran !== null || isset($h['menu']))) {
+        $izin   = isset($h['izin']) ? self::daftarIzin($h['izin']) : null;
+        if ($izin === [] || ($izin !== null && $jalur === '')) {
+            return null;
+        }
+        if ($publik && ($jalur === '' || $peran !== null || $izin !== null || isset($h['menu']))) {
             return null;
         }
         $menu = null;
         if (is_array($h['menu'] ?? null)) {
-            // Peran menu mengikuti peran halaman, kecuali ditulis sendiri.
-            $menu = self::itemMenu($h['menu'] + ['peran' => $peran], $rute);
+            // Peran menu mengikuti peran halaman, kecuali ditulis sendiri. Izinnya selalu sama dengan halamannya.
+            $menu = self::itemMenu(['izin' => $izin] + $h['menu'] + ['peran' => $peran], $rute);
         }
 
         return [
             'rute'    => $rute,
             'jalur'   => $jalur,
-            'halaman' => ['rute' => $rute, 'jalur' => $jalur, 'handler' => $handler, 'metode' => $metode, 'peran' => $peran, 'publik' => $publik],
+            'halaman' => ['rute' => $rute, 'jalur' => $jalur, 'handler' => $handler, 'metode' => $metode, 'peran' => $peran, 'izin' => $izin, 'publik' => $publik],
             'menu'    => $menu,
         ];
     }
