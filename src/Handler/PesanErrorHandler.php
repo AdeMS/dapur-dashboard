@@ -20,7 +20,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
 /**
- * Halaman Pesan Error untuk admin super dan admin web: error terbaru dari log error, lengkap dengan jejak
+ * Halaman Pesan Error untuk admin super dan admin website: error terbaru dari log error, lengkap dengan jejak
  * pemanggilannya.
  *
  * Tanda "sudah dibaca" per error: membuka satu error lewat kodenya (misalnya dari menu notifikasi) atau membuka
