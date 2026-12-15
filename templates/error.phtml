@@ -1,6 +1,6 @@
 <?php
 /**
- * Halaman Pesan Error: error terbaru dari log error Dapur AdeMS, untuk admin super dan admin web.
+ * Halaman Pesan Error: error terbaru dari log error Dapur AdeMS, untuk admin super dan admin website.
  *
  * @var bool $ditolak
  * @var bool $tidakTersedia
@@ -40,7 +40,7 @@ $alamat = $this->url('dashboard.error');
         </div>
     </div>
 <?php if ($this->ditolak) : ?>
-<div class="alert alert-warning">Halaman ini hanya untuk admin super dan admin web.</div>
+<div class="alert alert-warning">Halaman ini hanya untuk admin super dan admin website.</div>
 <?php elseif ($this->tidakTersedia) : ?>
 <div class="alert alert-info">Log error tersedia mulai Dapur AdeMS 2.8. Perbarui inti Dapur untuk memakai halaman ini.</div>
 <?php else : ?>
