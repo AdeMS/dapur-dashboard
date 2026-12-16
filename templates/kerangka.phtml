@@ -11,6 +11,7 @@
  *
  * @var string $isi                   HTML halaman yang sudah dirender
  * @var list<array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string}> $menu
+ * @var array{template: string, data: array<string, mixed>}|null $kepalaMenu bagian atas menu samping dari modul (KepalaMenu)
  * @var string|null $ruteAktif
  * @var AdeMS\Dapur\User\User|null $user
  * @var array{jumlah: int, terbaru: list<array<string, mixed>>, semua: int, alamat: string, modul: list<array{nama: string, label: string, jumlah: int}>}|null $notifikasi lonceng gabungan (Tampilan::notifikasi)
@@ -38,6 +39,9 @@ $jamLokal = function (?string $w): string {
 };
 ?>
 <?php $this->placeholder('menu-samping')->captureStart() ?>
+<?php if (($this->kepalaMenu ?? null) !== null) : ?>
+                                        <li class="dashboard-menu-kepala mb-3" style="max-width: 100%"><?= $this->partial($this->kepalaMenu['template'], $this->kepalaMenu['data'] + ['tokenCsrf' => $this->tokenCsrf, 'fieldCsrf' => $this->fieldCsrf]) ?></li>
+<?php endif ?>
 <?php $kelompok = null ?>
 <?php foreach ($this->menu as $item) : ?>
 <?php if ($item['kelompok'] !== $kelompok) : ?>
