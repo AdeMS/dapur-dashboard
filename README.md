@@ -201,6 +201,12 @@ public function handle(ServerRequestInterface $request): ResponseInterface
 User yang sedang masuk ada di atribut request `AdeMS\Dapur\User\User::class`, perannya di
 `WajibMasukMiddleware::ATRIBUT_PERAN`, dan token CSRF untuk form di variabel template `tokenCsrf` dan `fieldCsrf`.
 
+### Judul halaman di tab browser
+
+Template halaman memasang judulnya dengan `$this->headTitle('Laporan')`, sama seperti halaman di luar dashboard. Dashboard
+meneruskannya ke layout website, sehingga tab browser menulis "Judul Website - Laporan" (Dapur 2.19.2; pada inti yang
+lebih lama urutannya terbalik).
+
 ### Kepala menu samping
 
 Bagian paling atas menu samping, di atas kelompok menu pertama, bisa diisi satu modul yang punya konteks kerja sendiri.
