@@ -201,6 +201,28 @@ public function handle(ServerRequestInterface $request): ResponseInterface
 User yang sedang masuk ada di atribut request `AdeMS\Dapur\User\User::class`, perannya di
 `WajibMasukMiddleware::ATRIBUT_PERAN`, dan token CSRF untuk form di variabel template `tokenCsrf` dan `fieldCsrf`.
 
+### Kepala menu samping
+
+Bagian paling atas menu samping, di atas kelompok menu pertama, bisa diisi satu modul yang punya konteks kerja sendiri.
+Contohnya [adems/dapur-organisasi](https://github.com/AdeMS/dapur-organisasi), yang menampilkan organisasi yang sedang
+dipakai dan pilihan menggantinya. Modul membuat kelas yang menerapkan `AdeMS\Dapur\Dashboard\KepalaMenu` dan
+mendaftarkannya di container dengan nama interface itu:
+
+```php
+final class KepalaContoh implements KepalaMenu
+{
+    public function kepala(ServerRequestInterface $request): ?array
+    {
+        // null = tidak ada yang ditampilkan
+        return ['template' => 'contoh::kepala', 'data' => ['nama' => 'Gudang Utara']];
+    }
+}
+```
+
+Template itu juga menerima `tokenCsrf` dan `fieldCsrf` untuk formnya. Beri kelas `dashboard-menu-kepala-teks` pada
+teksnya, supaya halaman yang mengecilkan menu menjadi ikon bisa menyembunyikannya. Tanpa layanan itu, menu samping tidak
+berubah; bila kelasnya gagal, halaman tetap tampil dan sebabnya masuk log server.
+
 ### Kartu beranda
 
 Beranda dashboard (halaman Ringkasan, atau beranda halaman modul seperti Uang AdeMS) tersusun dari **kartu**. Setiap
@@ -438,6 +460,11 @@ return [
 
 Website bisa memakai database sendiri lewat `config/autoload/*.local.php` miliknya. Untuk dashboard yang sama
 sekali berbeda, buat modul sendiri di folder `module/` website tanpa paket ini.
+
+## Memperbarui dari 2.19
+
+Modul bisa mengisi bagian atas menu samping lewat interface `KepalaMenu` (lihat
+[Kepala menu samping](#kepala-menu-samping)). Tidak ada perubahan tabel maupun pengaturan.
 
 ## Memperbarui dari 2.18
 
