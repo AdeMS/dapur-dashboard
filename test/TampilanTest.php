@@ -181,6 +181,38 @@ final class TampilanTest extends TestCase
         self::assertSame([], $atur->halaman);
     }
 
+    public function testKepalaMenuDariModul(): void
+    {
+        $buat = function (?\Closure $isi): Tampilan {
+            $kepala = $isi === null ? null : new class ($isi) implements \AdeMS\Dapur\Dashboard\KepalaMenu {
+                public function __construct(private readonly \Closure $isi)
+                {
+                }
+
+                public function kepala(\Psr\Http\Message\ServerRequestInterface $request): ?array
+                {
+                    return ($this->isi)($request);
+                }
+            };
+
+            return new Tampilan($this->rendererKosong(), new Pengaturan([]), null, null, $kepala);
+        };
+        $ambil = static fn (Tampilan $t): ?array => (new \ReflectionMethod($t, 'kepalaMenu'))->invoke($t, new ServerRequest());
+
+        self::assertNull($ambil($buat(null)), 'Tanpa modul: menu seperti biasa.');
+        self::assertNull($ambil($buat(static fn (): ?array => null)));
+        $isi = ['template' => 'uji::kepala', 'data' => ['a' => 1]];
+        self::assertSame($isi, $ambil($buat(static fn (): array => $isi)));
+
+        // Modul yang gagal tidak menjatuhkan halaman; sebabnya tercatat di log server.
+        $log = ini_set('error_log', '/dev/null');
+        try {
+            self::assertNull($ambil($buat(static fn () => throw new \RuntimeException('rusak'))));
+        } finally {
+            ini_set('error_log', (string) $log);
+        }
+    }
+
     private function rendererKosong(): TemplateRendererInterface
     {
         return $this->createStub(TemplateRendererInterface::class);
