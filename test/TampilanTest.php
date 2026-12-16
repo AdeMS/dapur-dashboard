@@ -228,8 +228,18 @@ final class TampilanTest extends TestCase
         $data = $this->render('admin');
 
         self::assertSame(['dashboard::ringkasan', Tampilan::KERANGKA], array_column($this->render, 0));
-        self::assertFalse($this->render[0][1]['layout'], 'Halaman dirender tanpa layout.');
+        self::assertSame(Tampilan::ISI, $this->render[0][1]['layout'], 'Isi halaman dirender tanpa layout website.');
         self::assertSame('<dashboard::ringkasan>', $data['isi']);
         self::assertSame('layout::default', $data['layout']);
+        self::assertSame('', $data['judulHalaman'], 'Halaman tanpa judul.');
+    }
+
+    public function testJudulHalamanDipisahkanDariIsi(): void
+    {
+        $judul = 'Jenis & Kelompok "A" --> ☕';
+
+        self::assertSame([$judul, '<p>isi</p>'], Tampilan::pisahJudul('<!--judul:' . rawurlencode($judul) . '--><p>isi</p>'));
+        self::assertSame(['', '<p>isi</p>'], Tampilan::pisahJudul('<!--judul:--><p>isi</p>'));
+        self::assertSame(['', '<p><!--judul:x--></p>'], Tampilan::pisahJudul('<p><!--judul:x--></p>'));
     }
 }
