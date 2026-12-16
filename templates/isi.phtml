@@ -1,0 +1,11 @@
+<?php
+/**
+ * Layout sementara untuk isi halaman dashboard. Judul yang dipasang halaman ($this->headTitle(...)) hilang begitu
+ * halaman itu selesai dirender, jadi dititipkan di baris pertama; Tampilan mengambilnya lalu memberikannya ke kerangka.
+ *
+ * @var string $content
+ */
+$this->headTitle()->setSeparator(' - ');
+$judul = rawurlencode(html_entity_decode($this->headTitle()->renderTitle(), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+?>
+<!--judul:<?= $judul ?>--><?= $this->content ?>
