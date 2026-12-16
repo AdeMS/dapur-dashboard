@@ -37,6 +37,7 @@ final class Tampilan implements PenyajiHalaman
         private readonly Pengaturan $pengaturan,
         private readonly ?Lonceng $lonceng = null,
         private readonly ?PenjagaIzin $penjaga = null,
+        private readonly ?KepalaMenu $kepala = null,
     ) {
     }
 
@@ -57,6 +58,7 @@ final class Tampilan implements PenyajiHalaman
             'notifikasi'   => $user instanceof User ? $this->notifikasi($request) : null,
             'layout'       => $this->pengaturan->layout,
             'menu'         => $this->menu($request, $peran),
+            'kepalaMenu'   => $user instanceof User ? $this->kepalaMenu($request) : null,
             'ruteAktif'    => $request->getAttribute(RouteResult::class)?->getMatchedRouteName() ?: null,
             'user'         => $user,
             'emailTampil'  => $request->getAttribute(WajibMasukMiddleware::ATRIBUT_EMAIL),
@@ -110,6 +112,19 @@ final class Tampilan implements PenyajiHalaman
             'alamat'  => $this->pengaturan->rute('/notifikasi'),
             'modul'   => array_values($modul),
         ];
+    }
+
+    /** @return array{template: string, data: array<string, mixed>}|null */
+    private function kepalaMenu(ServerRequestInterface $request): ?array
+    {
+        try {
+            return $this->kepala?->kepala($request);
+        } catch (\Throwable $e) {
+            // Keterangan di menu tidak boleh menjatuhkan halamannya.
+            error_log('dapur-dashboard: kepala menu gagal: ' . $e->getMessage());
+
+            return null;
+        }
     }
 
     /**
