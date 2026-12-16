@@ -47,6 +47,7 @@ final class PabrikLayanan
                 $c->get(Pengaturan::class),
                 $c->get(Lonceng::class),
                 $c->has(PenjagaIzin::class) ? $c->get(PenjagaIzin::class) : null,
+                $c->has(KepalaMenu::class) ? $c->get(KepalaMenu::class) : null,
             ),
             Lonceng::class => new Lonceng(
                 $c->get(Pengaturan::class),
