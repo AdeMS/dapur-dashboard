@@ -10,6 +10,7 @@
  * kecil membukanya lewat tombol menu (hamburger) di navbar.
  *
  * @var string $isi                   HTML halaman yang sudah dirender
+ * @var string $judulHalaman          judul yang dipasang halaman, '' bila tidak ada
  * @var list<array{label: string, rute: string, ikon: string, peran: ?string, kelompok: string}> $menu
  * @var array{template: string, data: array<string, mixed>}|null $kepalaMenu bagian atas menu samping dari modul (KepalaMenu)
  * @var string|null $ruteAktif
@@ -21,6 +22,10 @@
  * @var string $tokenCsrf
  * @var string $fieldCsrf
  */
+if (($this->judulHalaman ?? '') !== '') {
+    $this->headTitle($this->judulHalaman);
+}
+
 // Jam mengikuti pilihan format jam akun (24/12) bila inti Dapur sudah punya tanggal()->jam() (2.14); waktu tetap
 // 'Y-m-d H:i[:s]' yang sudah dalam zona waktu tampilan. Teks lain ditulis apa adanya.
 $jamLokal = function (?string $w): string {
