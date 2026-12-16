@@ -29,6 +29,9 @@ final class Tampilan implements PenyajiHalaman
      */
     public const KERANGKA = 'dashboard::kerangka';
 
+    /** Layout untuk merender isi halaman: hanya menitipkan judul halaman (lihat pisahJudul). */
+    public const ISI = 'dashboard::isi';
+
     /** Jumlah notifikasi di dropdown lonceng (sisanya di halaman Notifikasi). */
     public const JUMLAH_NOTIFIKASI = 6;
 
@@ -71,11 +74,25 @@ final class Tampilan implements PenyajiHalaman
             'fieldCsrf'    => TokenCsrf::FIELD,
         ];
 
-        // Halaman dirender tanpa layout, lalu dimasukkan ke kerangka dashboard (menu samping + menu user),
+        // Halaman dirender tanpa layout website, lalu dimasukkan ke kerangka dashboard (menu samping + menu user),
         // dan kerangka itulah yang memakai layout website.
-        $isi = $this->renderer->render($template, ['layout' => false] + $data);
+        [$judul, $isi] = self::pisahJudul($this->renderer->render($template, ['layout' => self::ISI] + $data));
 
-        return new HtmlResponse($this->renderer->render($this->pengaturan->kerangka, ['isi' => $isi] + $data), $status);
+        return new HtmlResponse($this->renderer->render($this->pengaturan->kerangka, ['isi' => $isi, 'judulHalaman' => $judul] + $data), $status);
+    }
+
+    /**
+     * Memisahkan judul halaman yang dititipkan template ISI dari isi halamannya.
+     *
+     * @return array{0: string, 1: string} judul ('' bila halaman tidak memasang judul) dan isi
+     */
+    public static function pisahJudul(string $html): array
+    {
+        if (preg_match('/^<!--judul:([^>]*)-->/', $html, $m) !== 1) {
+            return ['', $html];
+        }
+
+        return [rawurldecode($m[1]), substr($html, strlen($m[0]))];
     }
 
     /**
