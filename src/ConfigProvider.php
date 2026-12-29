@@ -25,6 +25,8 @@ final class ConfigProvider
     /** Nama layanan login untuk pintu dashboard. */
     public const WAJIB_MASUK = 'dashboard.wajib_masuk';
     public const MASUK       = 'dashboard.handler.masuk';
+    /** Halaman kode verifikasi dua langkah (adems/dapur-user 2.19). */
+    public const KODE_MASUK  = 'dashboard.handler.kode_masuk';
     public const KELUAR      = 'dashboard.handler.keluar';
     public const PROFIL      = 'dashboard.handler.profil';
     public const PENGATURAN  = 'dashboard.handler.pengaturan';
@@ -98,6 +100,7 @@ final class ConfigProvider
                     Tampilan::class,
                     self::WAJIB_MASUK,
                     self::MASUK,
+                    self::KODE_MASUK,
                     self::KELUAR,
                     self::PROFIL,
                     self::PENGATURAN,
