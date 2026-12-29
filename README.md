@@ -8,7 +8,7 @@ Dapur, atau sebagai dashboard milik satu website.
 
 - Dapur AdeMS 2.9 atau lebih baru (layout dengan menu samping dan placeholder `menu-alat`, log error); 2.13 atau
   lebih baru untuk helper `rupiah()` dan `tanggal()` yang dipakai modul seperti Uang AdeMS
-- [adems/dapur-user](https://github.com/AdeMS/dapur-user) 2.7 (ikut terpasang otomatis, bersama
+- [adems/dapur-user](https://github.com/AdeMS/dapur-user) 2.19 (ikut terpasang otomatis, bersama
   [adems/dapur-email](https://github.com/AdeMS/dapur-email),
   [adems/dapur-database](https://github.com/AdeMS/dapur-database),
   [adems/dapur-aset](https://github.com/AdeMS/dapur-aset), dan
@@ -466,6 +466,16 @@ return [
 
 Website bisa memakai database sendiri lewat `config/autoload/*.local.php` miliknya. Untuk dashboard yang sama
 sekali berbeda, buat modul sendiri di folder `module/` website tanpa paket ini.
+
+## Memperbarui dari 2.20
+
+Butuh [adems/dapur-user](https://github.com/AdeMS/dapur-user) 2.19, yang membawa **verifikasi dua langkah**: tab
+Keamanan di Pengaturan & Privasi, halaman kode sesudah kata sandi (`/masuk/kode`, atau `/dashboard/masuk/kode` di
+dashboard website), tanda perisai di daftar User, dan tindakan **Atur ulang verifikasi dua langkah** bagi Admin Super
+di dashboard utama.
+
+Jalankan `php dapur pasang`. Fiturnya baru tampil sesudah kuncinya diisi di `config/autoload/keamanan.local.php`; lihat
+README dapur-user. Tanpa kunci, tidak ada yang berubah bagi pemakai.
 
 ## Memperbarui dari 2.19
 
