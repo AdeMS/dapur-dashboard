@@ -73,6 +73,7 @@ final class PabrikLayanan
             ),
             ConfigProvider::WAJIB_MASUK => PabrikUser::wajibMasuk($c, self::pintu($c)),
             ConfigProvider::MASUK => PabrikUser::masuk($c, self::pintu($c)),
+            ConfigProvider::KODE_MASUK => PabrikUser::kodeMasuk($c, self::pintu($c)),
             ConfigProvider::KELUAR => PabrikUser::keluar($c, self::pintu($c)),
             // Profil dari paket user, dengan menu dashboard (Tampilan) dan template dashboard::profil.
             ConfigProvider::PROFIL => PabrikUser::profil($c, self::pintu($c), $c->get(Tampilan::class), 'dashboard::profil'),
