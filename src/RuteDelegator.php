@@ -29,6 +29,8 @@ final class RuteDelegator
         $masuk  = [MulaiSesiMiddleware::class, ConfigProvider::WAJIB_MASUK];
 
         $app->route($atur->rute('/masuk'), [...$publik, ConfigProvider::MASUK], ['GET', 'POST'], 'dashboard.masuk');
+        // Langkah kedua login (verifikasi dua langkah): orangnya belum masuk, jadi tanpa WAJIB_MASUK.
+        $app->route($atur->rute('/masuk/kode'), [...$publik, ConfigProvider::KODE_MASUK], ['GET', 'POST'], 'dashboard.masuk.kode');
         $app->route($atur->rute('/lupa-sandi'), [...$publik, ConfigProvider::LUPA_SANDI], ['GET', 'POST'], 'dashboard.lupa_sandi');
         $app->route($atur->rute('/atur-sandi'), [...$publik, ConfigProvider::ATUR_SANDI], ['GET', 'POST'], 'dashboard.atur_sandi');
         $app->route($atur->rute('/verifikasi-email'), [...$publik, ConfigProvider::VERIFIKASI_EMAIL], ['GET', 'POST'], 'dashboard.verifikasi_email');
